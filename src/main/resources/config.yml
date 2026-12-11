@@ -168,7 +168,7 @@ scoreboard:
   refresh-ticks: 20
 
 # Minimapa redondo no canto superior direito (acima do placar), desenhado pelo resource pack do Laboon.
-# Mostra o terreno, a zona da borda (ciano parada, vermelha fechando) e a dupla em verde.
+# Mostra o terreno, a zona da borda (azul parada, vermelha fechando), a próxima zona e a dupla.
 minimap:
   enabled: true
   blocks-per-pixel: 2   # 1, 2, 4 ou 8 (zoom: maior = mostra mais área)

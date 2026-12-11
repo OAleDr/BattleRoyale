@@ -107,6 +107,11 @@ public final class CircleBorder {
         durationTicks = 0;
     }
 
+    /** Raio para onde a borda está fechando (igual ao atual quando parada). */
+    public double targetRadius() {
+        return to;
+    }
+
     public double radius() {
         if (durationTicks <= 0) return to;
         double t = Math.min(1, Math.max(0, (tick - startTick) / (double) durationTicks));

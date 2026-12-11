@@ -17,8 +17,8 @@ import java.util.logging.Level;
 
 /**
  * Minimapa redondo do Laboon (canto superior direito, acima do placar) durante a partida: terreno, zona da borda
- * (ciano parada, vermelha fechando) e a dupla em verde. É a única classe que toca a API do minimapa, então sem o
- * Laboon (ou com um Laboon antigo) o jogo segue sem minimapa.
+ * (azul parada, vermelha fechando), círculo claro da próxima zona e a dupla em azul. É a única classe que toca a
+ * API do minimapa, então sem o Laboon (ou com um Laboon antigo) o jogo segue sem minimapa.
  */
 public final class BrMinimap {
 
@@ -78,7 +78,16 @@ public final class BrMinimap {
         public Zone zone(Player viewer) {
             if (game.disposed() || !game.border().active()) return null;
             return new Zone(game.border().centerX(), game.border().centerZ(), game.border().radius(),
-                    game.border().shrinking());
+                    game.border().shrinking(), nextRadius());
+        }
+
+        /** Até onde a zona vai fechar: o alvo enquanto fecha; antes da fase da borda, o raio final dela. */
+        private double nextRadius() {
+            if (game.border().shrinking()) return game.border().targetRadius();
+            return switch (game.phase()) {
+                case BLOODBATH, MINING, BATTLE -> game.mode().border().finalRadius();
+                default -> 0;
+            };
         }
 
         @Override

@@ -83,8 +83,13 @@ public final class BrCommand implements TabExecutor {
                     else sender.sendMessage(Text.parse("<red>A sala não está aguardando jogadores."));
                     break;
                 }
-                if (sender instanceof Player p) startTest(p, rest.length > 0 ? rest[0] : null);
+                if (sender instanceof Player p) startTest(p, rest.length > 0 ? rest[0] : null, false);
                 else sender.sendMessage(Text.parse("<red>Sala não encontrada."));
+            }
+            case "test", "teste" -> {
+                if (!admin(sender)) break;
+                if (sender instanceof Player p) startTest(p, rest.length > 0 ? rest[0] : null, true);
+                else sender.sendMessage(Text.parse("<red>Só jogadores."));
             }
             case "skip", "pular" -> {
                 if (!admin(sender)) break;
@@ -192,8 +197,11 @@ public final class BrCommand implements TabExecutor {
         }
     }
 
-    /** Partida de teste: abre uma sala nova (mundo gerado na hora), põe você dentro e já começa. */
-    private void startTest(Player p, String modeId) {
+    /**
+     * Partida de teste: abre uma sala nova (mundo gerado na hora), põe você dentro e já começa. Com {@code kit}
+     * ({@code /br test}), você recebe todos os itens especiais quando as jaulas abrem.
+     */
+    private void startTest(Player p, String modeId, boolean kit) {
         Optional<BrMode> mode = modeId == null ? Optional.of(rooms.defaultMode()) : rooms.mode(modeId);
         if (mode.isEmpty()) {
             p.sendMessage(Text.parse("<red>Modo inválido. Modos: <white>"
@@ -218,9 +226,11 @@ public final class BrCommand implements TabExecutor {
                 online.sendMessage(Text.parse("<red>Não foi possível entrar na sala " + game.get().roomId() + "."));
                 return;
             }
+            if (kit) game.get().giveTestKitOnStart(id);
             game.get().forceStart();
             online.sendMessage(Text.parse("<green>Partida de teste iniciada <gray>(sala " + game.get().roomId()
-                    + "). Use <yellow>/br pular<gray> para avançar as fases."));
+                    + "). Use <yellow>/br pular<gray> para avançar as fases."
+                    + (kit ? " Os itens especiais chegam quando as jaulas abrirem." : "")));
         }));
     }
 
@@ -251,10 +261,10 @@ public final class BrCommand implements TabExecutor {
         List<String> options;
         if (args.length == 1) {
             options = new ArrayList<>(List.of("entrar", "sair", "stats", "modos", "receitas"));
-            if (sender.hasPermission(ADMIN)) options.addAll(List.of("salas", "iniciar", "pular", "parar", "reload"));
+            if (sender.hasPermission(ADMIN)) options.addAll(List.of("salas", "iniciar", "test", "pular", "parar", "reload"));
         } else if (args.length == 2 && List.of("join", "entrar", "jogar", "play").contains(args[0].toLowerCase(Locale.ROOT))) {
             options = rooms.modes().stream().map(BrMode::id).toList();
-        } else if (args.length == 2 && List.of("start", "iniciar").contains(args[0].toLowerCase(Locale.ROOT))
+        } else if (args.length == 2 && List.of("start", "iniciar", "test", "teste").contains(args[0].toLowerCase(Locale.ROOT))
                 && sender.hasPermission(ADMIN)) {
             options = rooms.modes().stream().map(BrMode::id).toList();
         } else {

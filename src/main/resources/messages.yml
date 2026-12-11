@@ -12,7 +12,7 @@ help:
     - "<yellow>/br receitas <gray>- receitas dos itens lendários"
   admin:
     - "<red>Admin: <yellow>/br salas <gray>· <yellow>/br iniciar [modo|sala] <gray>· <yellow>/br pular [sala]"
-    - "<red>Admin: <yellow>/br parar [sala] <gray>· <yellow>/br reload"
+    - "<red>Admin: <yellow>/br test [modo] <gray>(partida de teste com todos os itens) <gray>· <yellow>/br parar [sala] <gray>· <yellow>/br reload"
 
 join:
   joined: "<gray><player> entrou <dark_gray>(<yellow><players><dark_gray>/<yellow><max><dark_gray>)"

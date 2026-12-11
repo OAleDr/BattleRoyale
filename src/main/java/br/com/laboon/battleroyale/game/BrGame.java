@@ -33,6 +33,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.Legendary;
 import br.com.laboon.battleroyale.special.SpecialItems;
 import br.com.laboon.game.death.DeathOutcome;
 import org.bukkit.FireworkEffect;
@@ -92,6 +93,8 @@ public final class BrGame {
     private final BrConfig config;
     private final Map<UUID, BrParticipant> participants = new LinkedHashMap<>();
     private final Set<UUID> leaving = new HashSet<>();
+    /** Quem recebe todos os itens especiais quando as jaulas abrem ({@code /br test}). */
+    private final Set<UUID> testKit = new HashSet<>();
     private final Set<Long> placed = new HashSet<>();
     private final CageService cages;
     private final CircleBorder border;
@@ -546,6 +549,7 @@ public final class BrGame {
         setupBorder();
         for (Player pl : alivePlayers()) {
             SpecialItems.discover(pl);
+            if (testKit.remove(pl.getUniqueId())) giveTestKit(pl);
             messages().title(pl, "titles.start", 5, 40, 10);
             pl.playSound(pl.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
         }
@@ -554,6 +558,27 @@ public final class BrGame {
                 "time", Text.clock(mode.timeline().secondOf(TimelineEvent.PVP_OFF).orElse(0)));
         match.getTimers().interval(CLOCK_TIMER, Duration.ofSeconds(1)).onTick(n -> tick()).start();
         refreshBoards();
+    }
+
+    /** Partida de teste: este jogador ganha todos os itens especiais quando as jaulas abrirem. */
+    public void giveTestKitOnStart(UUID id) {
+        testKit.add(id);
+    }
+
+    /** Todos os lendários (o elmo já vestido), a bússola rastreadora, o livro de receitas e flechas para o arco. */
+    private void giveTestKit(Player pl) {
+        List<ItemStack> items = new ArrayList<>();
+        for (Legendary l : Legendary.values()) {
+            ItemStack item = SpecialItems.legendary(l);
+            if (l == Legendary.BATTLE_ROYALE_HELMET && pl.getInventory().getHelmet() == null) pl.getInventory().setHelmet(item);
+            else items.add(item);
+        }
+        items.add(SpecialItems.playerCompass(messages()));
+        items.add(SpecialItems.recipeBook(messages()));
+        items.add(new ItemStack(Material.ARROW, 64));
+        pl.getInventory().addItem(items.toArray(ItemStack[]::new)).values()
+                .forEach(left -> pl.getWorld().dropItemNaturally(pl.getLocation(), left));
+        pl.sendMessage(Text.parse("<gold>Partida de teste: <yellow>você recebeu todos os itens especiais."));
     }
 
     /** Minimapa do Laboon, se houver (um Laboon antigo sem a API não derruba a partida). */
