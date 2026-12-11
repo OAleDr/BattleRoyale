@@ -1,0 +1,194 @@
+{
+  "colecao": "Laboon Battle Royale",
+  "versao": 1,
+  "formato": "PNG RGBA, fundo transparente",
+  "resolucoes": [
+    32,
+    64,
+    128
+  ],
+  "itens": [
+    {
+      "id": "dragon_katana",
+      "nome": "Dragon Katana",
+      "categoria": "Arma",
+      "raridade": "Lendário",
+      "cor_raridade": "#f5b942",
+      "descricao": "Katana de lâmina vermelha curva, espinhos dourados de dragão no dorso, tsuba com olho de rubi.",
+      "arquivos": {
+        "32": "32x32/dragon_katana.png",
+        "64": "64x64/dragon_katana.png",
+        "128": "128x128/dragon_katana.png"
+      }
+    },
+    {
+      "id": "stormbreaker",
+      "nome": "Stormbreaker",
+      "categoria": "Arma",
+      "raridade": "Lendário",
+      "cor_raridade": "#f5b942",
+      "descricao": "Martelo de guerra de aço escuro com faces de ouro, runa elétrica ciano e raios.",
+      "arquivos": {
+        "32": "32x32/stormbreaker.png",
+        "64": "64x64/stormbreaker.png",
+        "128": "128x128/stormbreaker.png"
+      }
+    },
+    {
+      "id": "void_dagger",
+      "nome": "Void Dagger",
+      "categoria": "Arma",
+      "raridade": "Lendário",
+      "cor_raridade": "#f5b942",
+      "descricao": "Adaga ondulada de energia do vazio, fio violeta, guarda com chifres e pomo de orbe.",
+      "arquivos": {
+        "32": "32x32/void_dagger.png",
+        "64": "64x64/void_dagger.png",
+        "128": "128x128/void_dagger.png"
+      }
+    },
+    {
+      "id": "phoenix_bow",
+      "nome": "Phoenix Bow",
+      "categoria": "Arma",
+      "raridade": "Lendário",
+      "cor_raridade": "#f5b942",
+      "descricao": "Arco de membros em brasa com penas de fogo, empunhadura dourada com cabeça de fênix.",
+      "arquivos": {
+        "32": "32x32/phoenix_bow.png",
+        "64": "64x64/phoenix_bow.png",
+        "128": "128x128/phoenix_bow.png"
+      }
+    },
+    {
+      "id": "frostblade",
+      "nome": "Frostblade",
+      "categoria": "Arma",
+      "raridade": "Lendário",
+      "cor_raridade": "#f5b942",
+      "descricao": "Espada de cristal de gelo com espinhos congelados nas bordas e guarda de estilhaços.",
+      "arquivos": {
+        "32": "32x32/frostblade.png",
+        "64": "64x64/frostblade.png",
+        "128": "128x128/frostblade.png"
+      }
+    },
+    {
+      "id": "ranger_pickaxe",
+      "nome": "Ranger Pickaxe",
+      "categoria": "Equipamento",
+      "raridade": "Comum",
+      "cor_raridade": "#9ea3ad",
+      "descricao": "Picareta de exploração com cabeça de ferro, cabo de madeira e amarração de couro.",
+      "arquivos": {
+        "32": "32x32/ranger_pickaxe.png",
+        "64": "64x64/ranger_pickaxe.png",
+        "128": "128x128/ranger_pickaxe.png"
+      }
+    },
+    {
+      "id": "scout_armor",
+      "nome": "Scout Armor",
+      "categoria": "Equipamento",
+      "raridade": "Incomum",
+      "cor_raridade": "#52c45c",
+      "descricao": "Peitoral de couro com painéis verdes, alça com fivela, cinto e bolsas.",
+      "arquivos": {
+        "32": "32x32/scout_armor.png",
+        "64": "64x64/scout_armor.png",
+        "128": "128x128/scout_armor.png"
+      }
+    },
+    {
+      "id": "battle_royale_helmet",
+      "nome": "Battle Royale Helmet",
+      "categoria": "Equipamento",
+      "raridade": "Lendário",
+      "cor_raridade": "#f5b942",
+      "descricao": "Elmo exclusivo: aço reforçado, crista dourada, viseira ciano luminosa, proteções laterais e rebites.",
+      "arquivos": {
+        "32": "32x32/battle_royale_helmet.png",
+        "64": "64x64/battle_royale_helmet.png",
+        "128": "128x128/battle_royale_helmet.png"
+      }
+    },
+    {
+      "id": "ore_compass",
+      "nome": "Ore Compass",
+      "categoria": "Item especial",
+      "raridade": "Raro",
+      "cor_raridade": "#468cf0",
+      "descricao": "Bússola de aço azul e ouro, gemas de minério nos pontos cardeais e agulha de diamante.",
+      "arquivos": {
+        "32": "32x32/ore_compass.png",
+        "64": "64x64/ore_compass.png",
+        "128": "128x128/ore_compass.png"
+      }
+    },
+    {
+      "id": "golden_heart",
+      "nome": "Golden Heart",
+      "categoria": "Item especial",
+      "raridade": "Épico",
+      "cor_raridade": "#a855f7",
+      "descricao": "Coração de ouro gravado com núcleo de rubi; item de cura.",
+      "arquivos": {
+        "32": "32x32/golden_heart.png",
+        "64": "64x64/golden_heart.png",
+        "128": "128x128/golden_heart.png"
+      }
+    },
+    {
+      "id": "ender_blink_orb",
+      "nome": "Ender Blink Orb",
+      "categoria": "Item especial",
+      "raridade": "Épico",
+      "cor_raridade": "#a855f7",
+      "descricao": "Orbe de teleporte com redemoinho roxo, núcleo ciano e anel orbital.",
+      "arquivos": {
+        "32": "32x32/ender_blink_orb.png",
+        "64": "64x64/ender_blink_orb.png",
+        "128": "128x128/ender_blink_orb.png"
+      }
+    },
+    {
+      "id": "frost_trap",
+      "nome": "Frost Trap",
+      "categoria": "Item especial",
+      "raridade": "Raro",
+      "cor_raridade": "#468cf0",
+      "descricao": "Armadilha de mandíbulas com dentes de gelo e runa de floco de neve.",
+      "arquivos": {
+        "32": "32x32/frost_trap.png",
+        "64": "64x64/frost_trap.png",
+        "128": "128x128/frost_trap.png"
+      }
+    },
+    {
+      "id": "cornucopia_chest",
+      "nome": "Cornucopia Chest",
+      "categoria": "Item especial",
+      "raridade": "Épico",
+      "cor_raridade": "#a855f7",
+      "descricao": "Baú de madeira com acabamento roxo e cantoneiras de ouro, aberto, com gemas e luz.",
+      "arquivos": {
+        "32": "32x32/cornucopia_chest.png",
+        "64": "64x64/cornucopia_chest.png",
+        "128": "128x128/cornucopia_chest.png"
+      }
+    },
+    {
+      "id": "battle_royale_token",
+      "nome": "Battle Royale Token",
+      "categoria": "Item especial",
+      "raridade": "Raro",
+      "cor_raridade": "#468cf0",
+      "descricao": "Moeda de ouro serrilhada com esmalte azul, coroa e espadas cruzadas em relevo.",
+      "arquivos": {
+        "32": "32x32/battle_royale_token.png",
+        "64": "64x64/battle_royale_token.png",
+        "128": "128x128/battle_royale_token.png"
+      }
+    }
+  ]
+}
