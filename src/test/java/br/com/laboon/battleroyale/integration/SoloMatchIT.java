@@ -11,6 +11,8 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.entity.ItemDisplay;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -46,6 +48,22 @@ class SoloMatchIT extends BattleRoyaleTestBase {
             double d = Math.hypot(pl.getLocation().getX() - c.x(), pl.getLocation().getZ() - c.z());
             assertTrue(d > 8 && d < 25, "jaula em volta da Cornucópia (distância " + d + ")");
         }
+        // jaula no chão: barreiras nos lados e em cima, chão do mapa embaixo, modelo 3D na cor padrão
+        Block feet = p[0].getLocation().getBlock();
+        Material ground = feet.getRelative(0, -1, 0).getType();
+        assertTrue(ground.isSolid() && ground != Material.BARRIER, "a jaula fica no chão do mapa: " + ground);
+        for (int dy = 0; dy <= 2; dy++) {
+            assertEquals(Material.AIR, feet.getRelative(0, dy, 0).getType());
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                assertEquals(Material.BARRIER, feet.getRelative(d[0], dy, d[1]).getType());
+            }
+        }
+        assertEquals(Material.BARRIER, feet.getRelative(0, 3, 0).getType());
+        List<ItemDisplay> models = List.copyOf(feet.getWorld().getEntitiesByClass(ItemDisplay.class));
+        assertEquals(3, models.size(), "um modelo de jaula por jogador");
+        assertEquals(Material.PAPER, models.getFirst().getItemStack().getType()); // o modelo (battleroyale:cage) só aparece no jogo
+        assertEquals(ItemDisplay.ItemDisplayTransform.NONE, models.getFirst().getItemDisplayTransform());
+        assertEquals(feet.getY() + 1, models.getFirst().getLocation().getY(), 1e-6, "base do modelo no chão");
         double before = p[1].getHealth();
         p[1].simulateDamage(4, p[0]);
         assertEquals(before, p[1].getHealth(), "sem dano nas jaulas");
@@ -57,6 +75,9 @@ class SoloMatchIT extends BattleRoyaleTestBase {
         seconds(CAGES + 1);
         assertEquals(BrPhase.BLOODBATH, g.phase());
         assertEquals(0, g.cages().active(), "jaulas removidas");
+        assertEquals(Material.AIR, feet.getRelative(1, 0, 0).getType(), "barreiras tiradas");
+        assertEquals(Material.AIR, feet.getRelative(0, 3, 0).getType());
+        assertTrue(feet.getWorld().getEntitiesByClass(ItemDisplay.class).stream().noneMatch(e -> e.isValid()), "modelos tirados");
         assertEquals(GameMode.SURVIVAL, p[0].getGameMode());
         before = p[1].getHealth();
         p[1].simulateDamage(2, p[0]);

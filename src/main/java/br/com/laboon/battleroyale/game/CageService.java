@@ -1,43 +1,102 @@
 package br.com.laboon.battleroyale.game;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.DyedItemColor;
+import net.kyori.adventure.key.Key;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * Cages temporárias: uma caixa de vidro em volta de cada spawn durante a fase CAGES. Cada bloco alterado guarda o
- * original e volta a ele quando a cage abre — a cage nunca vira parte do mapa.
+ * Jaulas no chão, uma por jogador durante a contagem (e no início do deathmatch).
+ * <ul>
+ *   <li>o que se vê é um modelo 3D ({@code battleroyale:cage}) num {@link ItemDisplay}: pilares, barras, faixas
+ *       douradas, telhado e gemas na cor da dupla;</li>
+ *   <li>o que segura o jogador são barreiras invisíveis nos quatro lados (3 de altura) e em cima — o chão é o do
+ *       mapa, nada é colocado embaixo (só uma barreira se ali for vazio);</li>
+ *   <li>cada bloco trocado guarda o original e volta a ele quando a jaula abre: nada fica no mapa.</li>
+ * </ul>
  */
 public final class CageService {
 
+    /** O modelo tem 8 unidades por bloco: escala 2 no display. */
+    private static final float SCALE = 2f;
+    /** O item é desenhado centrado no display: a base do modelo fica 1 bloco abaixo dele. */
+    private static final double MODEL_BASE = 1.0;
+
     private record Changed(Block block, BlockData original) {}
 
-    private final Map<UUID, List<Changed>> cages = new LinkedHashMap<>();
+    private record Cage(List<Changed> blocks, ItemDisplay model) {}
 
-    /** Monta a cage em volta da posição (pés do jogador) e devolve onde ele deve ficar. */
-    public Location build(UUID owner, Location at, Material material) {
+    private final Map<UUID, Cage> cages = new LinkedHashMap<>();
+    private final Key model;
+    private final Logger logger;
+
+    public CageService(Key model, Logger logger) {
+        this.model = model;
+        this.logger = logger;
+    }
+
+    /**
+     * Monta a jaula em volta da posição (pés do jogador) e devolve onde ele deve ficar.
+     *
+     * @param color cor das gemas (dupla); {@code null} usa a cor padrão do modelo
+     */
+    public Location build(UUID owner, Location at, Color color) {
         remove(owner);
         List<Changed> changed = new ArrayList<>();
         Block feet = at.getBlock();
         int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        set(changed, feet.getRelative(0, -1, 0), material);
+        Block below = feet.getRelative(0, -1, 0);
+        if (!below.getType().isSolid()) set(changed, below, Material.BARRIER);
         for (int dy = 0; dy <= 2; dy++) {
             set(changed, feet.getRelative(0, dy, 0), Material.AIR);
-            for (int[] s : sides) set(changed, feet.getRelative(s[0], dy, s[1]), material);
+            for (int[] s : sides) set(changed, feet.getRelative(s[0], dy, s[1]), Material.BARRIER);
         }
-        set(changed, feet.getRelative(0, 3, 0), material);
-        cages.put(owner, changed);
+        set(changed, feet.getRelative(0, 3, 0), Material.BARRIER);
         Location inside = feet.getLocation().add(0.5, 0, 0.5);
         inside.setYaw(at.getYaw());
         inside.setPitch(at.getPitch());
+        cages.put(owner, new Cage(changed, spawnModel(inside, color)));
         return inside;
+    }
+
+    private ItemDisplay spawnModel(Location inside, Color color) {
+        Location where = inside.clone().add(0, MODEL_BASE, 0);
+        where.setPitch(0);
+        ItemStack item = new ItemStack(Material.PAPER);
+        item.editMeta(meta -> meta.setItemModel(new NamespacedKey(model.namespace(), model.value())));
+        if (color != null) item.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(color));
+        try {
+            return where.getWorld().spawn(where, ItemDisplay.class, d -> {
+                d.setItemStack(item);
+                d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
+                        new Vector3f(SCALE, SCALE, SCALE), new AxisAngle4f()));
+                d.setViewRange(2f);
+                d.setPersistent(false);
+            });
+        } catch (RuntimeException e) {
+            // servidor sem entidades de display (ex.: testes): as barreiras seguram do mesmo jeito
+            logger.log(Level.WARNING, "Modelo da jaula não criado (as barreiras seguram do mesmo jeito)", e);
+            return null;
+        }
     }
 
     private static void set(List<Changed> changed, Block block, Material material) {
@@ -46,14 +105,16 @@ public final class CageService {
         block.setType(material, false);
     }
 
-    /** Abre a cage de um jogador (restaura os blocos na ordem inversa). */
+    /** Abre a jaula de um jogador (restaura os blocos na ordem inversa e tira o modelo). */
     public void remove(UUID owner) {
-        List<Changed> changed = cages.remove(owner);
-        if (changed == null) return;
+        Cage cage = cages.remove(owner);
+        if (cage == null) return;
+        List<Changed> changed = cage.blocks();
         for (int i = changed.size() - 1; i >= 0; i--) {
             Changed c = changed.get(i);
             c.block().setBlockData(c.original(), false);
         }
+        if (cage.model() != null && cage.model().isValid()) cage.model().remove();
     }
 
     public void removeAll() {
@@ -61,8 +122,8 @@ public final class CageService {
     }
 
     public boolean isCageBlock(Block block) {
-        for (List<Changed> list : cages.values()) {
-            for (Changed c : list) if (c.block().equals(block)) return true;
+        for (Cage cage : cages.values()) {
+            for (Changed c : cage.blocks()) if (c.block().equals(block)) return true;
         }
         return false;
     }

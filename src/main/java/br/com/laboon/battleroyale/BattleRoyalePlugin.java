@@ -90,6 +90,14 @@ public class BattleRoyalePlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        // modelo 3D da jaula: vai para a pasta que o Laboon junta no resource pack (antes de ele exportar o pack)
+        try {
+            var pack = new br.com.laboon.battleroyale.util.ResourcePackBootstrap(this::getResource,
+                    getDataFolder().toPath(), getLogger()).copyDefaults();
+            if (pack.total() > 0) getLogger().info("[ResourcePack] " + pack.total() + " arquivo(s) da jaula copiado(s).");
+        } catch (RuntimeException e) {
+            getLogger().log(Level.WARNING, "[ResourcePack] falha ao copiar o modelo da jaula", e);
+        }
         // sem mobs naturais no lobby e na ilha de espera (os animais gerados com o mapa ficam)
         br.com.laboon.bukkit.world.NaturalMobBlocker.install(this);
         try {

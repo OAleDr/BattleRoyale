@@ -6,6 +6,7 @@ import br.com.laboon.battleroyale.mode.BorderSettings;
 import br.com.laboon.battleroyale.mode.DeathmatchSettings;
 import br.com.laboon.battleroyale.mode.ModeLoader;
 import br.com.laboon.battleroyale.world.WorldSettings;
+import org.bukkit.Color;
 import org.bukkit.Difficulty;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -36,10 +37,23 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
     /** @param seed semente do loot ({@code 0} = aleatória por partida; fixa para reproduzir um problema) */
     public record Loot(long seed, RefillPolicy refillPolicy) {}
 
-    public record Cages(Material material, boolean teamColored) {}
+    /**
+     * Jaulas: modelo 3D (item_display) + barreiras.
+     *
+     * @param color           cor das gemas no solo
+     * @param deathmatchColor cor das gemas nas jaulas do deathmatch
+     */
+    public record Cages(String model, Color color, Color deathmatchColor, boolean teamColored) {}
 
     public record Rewards(long coinsWin, long coinsKill, long coinsParticipation, long xpWin, long xpKill,
                           long xpParticipation) {}
+
+    static Color color(String value, String key, int fallback, List<String> issues) {
+        String hex = value == null ? "" : value.trim().replace("#", "");
+        if (hex.matches("[0-9a-fA-F]{6}")) return Color.fromRGB(Integer.parseInt(hex, 16));
+        issues.add(key + " deve ser uma cor #RRGGBB (usando #" + String.format("%06X", fallback) + ")");
+        return Color.fromRGB(fallback);
+    }
 
     public static BrConfig load(ConfigurationSection c, List<String> issues) {
         ConfigurationSection r = c.getConfigurationSection("rooms");
@@ -74,12 +88,14 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
         }
         Loot loot = new Loot(c.getLong("loot.seed", 0L), policy);
 
-        Material cage = Material.matchMaterial(c.getString("cages.material", "GLASS"));
-        if (cage == null || !cage.isBlock()) {
-            issues.add("cages.material inválido (usando GLASS)");
-            cage = Material.GLASS;
+        String cageModel = c.getString("cages.model", "battleroyale:cage").trim().toLowerCase(Locale.ROOT);
+        if (!cageModel.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+            issues.add("cages.model inválido (usando battleroyale:cage)");
+            cageModel = "battleroyale:cage";
         }
-        Cages cages = new Cages(cage, c.getBoolean("cages.team-colored", true));
+        Cages cages = new Cages(cageModel, color(c.getString("cages.color", "#22D3EE"), "cages.color", 0x22D3EE, issues),
+                color(c.getString("cages.deathmatch-color", "#EF4444"), "cages.deathmatch-color", 0xEF4444, issues),
+                c.getBoolean("cages.team-colored", true));
 
         Rewards rewards = new Rewards(c.getLong("rewards.coins.win", 50), c.getLong("rewards.coins.kill", 10),
                 c.getLong("rewards.coins.participation", 5), c.getLong("rewards.experience.win", 100),

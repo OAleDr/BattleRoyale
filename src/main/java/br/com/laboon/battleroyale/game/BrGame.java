@@ -91,7 +91,7 @@ public final class BrGame {
     private final Map<UUID, BrParticipant> participants = new LinkedHashMap<>();
     private final Set<UUID> leaving = new HashSet<>();
     private final Set<Long> placed = new HashSet<>();
-    private final CageService cages = new CageService();
+    private final CageService cages;
     private final BrScoreboards boards;
     private final BossBar bar = BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 1f, BossBar.Color.YELLOW,
             BossBar.Overlay.PROGRESS);
@@ -122,6 +122,7 @@ public final class BrGame {
         this.match = game.getMatch();
         this.joiner = joiner;
         this.config = services.config().get();
+        this.cages = new CageService(net.kyori.adventure.key.Key.key(config.cages().model()), services.plugin().getLogger());
         this.boards = new BrScoreboards(services.plugin().getLogger());
     }
 
@@ -482,7 +483,7 @@ public final class BrGame {
             Location at = new Location(world, spawn.get().x(), spawn.get().y(), spawn.get().z(), spawn.get().yaw(), 0);
             PlayerSnapshot.reset(pl);
             pl.setGameMode(GameMode.SURVIVAL);
-            pl.teleport(cages.build(p.id(), at, cageMaterial(p)));
+            pl.teleport(cages.build(p.id(), at, cageColor(p)));
         }
         refreshTeams();
         removeWaitingIsland();
@@ -499,21 +500,22 @@ public final class BrGame {
         refreshBoards();
     }
 
-    private Material cageMaterial(BrParticipant p) {
-        if (!config.cages().teamColored() || !mode.teams() || p.team() == null) return config.cages().material();
+    /** Cor das gemas da jaula: a da dupla; solo (ou sem cor por dupla) usa a do config. */
+    private org.bukkit.Color cageColor(BrParticipant p) {
+        if (!config.cages().teamColored() || !mode.teams() || p.team() == null) return config.cages().color();
         return switch (p.team()) {
-            case RED -> Material.RED_STAINED_GLASS;
-            case BLUE -> Material.BLUE_STAINED_GLASS;
-            case GREEN -> Material.GREEN_STAINED_GLASS;
-            case YELLOW -> Material.YELLOW_STAINED_GLASS;
-            case AQUA -> Material.LIGHT_BLUE_STAINED_GLASS;
-            case WHITE -> Material.WHITE_STAINED_GLASS;
-            case PINK -> Material.PINK_STAINED_GLASS;
-            case GRAY -> Material.GRAY_STAINED_GLASS;
-            case ORANGE -> Material.ORANGE_STAINED_GLASS;
-            case PURPLE -> Material.PURPLE_STAINED_GLASS;
-            case LIME -> Material.LIME_STAINED_GLASS;
-            case BLACK -> Material.BLACK_STAINED_GLASS;
+            case RED -> org.bukkit.Color.fromRGB(0xEF4444);
+            case BLUE -> org.bukkit.Color.fromRGB(0x3B82F6);
+            case GREEN -> org.bukkit.Color.fromRGB(0x16A34A);
+            case YELLOW -> org.bukkit.Color.fromRGB(0xFACC15);
+            case AQUA -> org.bukkit.Color.fromRGB(0x22D3EE);
+            case WHITE -> org.bukkit.Color.fromRGB(0xF8FAFC);
+            case PINK -> org.bukkit.Color.fromRGB(0xF472B6);
+            case GRAY -> org.bukkit.Color.fromRGB(0x9CA3AF);
+            case ORANGE -> org.bukkit.Color.fromRGB(0xF97316);
+            case PURPLE -> org.bukkit.Color.fromRGB(0xA855F7);
+            case LIME -> org.bukkit.Color.fromRGB(0x84CC16);
+            case BLACK -> org.bukkit.Color.fromRGB(0x374151);
         };
     }
 
@@ -692,7 +694,7 @@ public final class BrGame {
             if (pl == null) continue;
             Location at = new Location(w, spot.x(), spot.y(), spot.z(), spot.yaw(), 0);
             pl.setFallDistance(0);
-            pl.teleport(cages.build(p.id(), at, config.cages().material()));
+            pl.teleport(cages.build(p.id(), at, config.cages().deathmatchColor()));
         }
         for (Player p : online()) {
             if (alive.stream().noneMatch(a -> a.id().equals(p.getUniqueId())) || BrSpectators.isSpectator(p)) {

@@ -109,9 +109,12 @@ loot:
   seed: 0                       # 0 = aleatória por partida; fixe para reproduzir um problema
   refill-policy: REPLACE        # REPLACE ou EMPTY_SLOTS
 
+# Jaulas no chão: modelo 3D (resource pack do servidor) + barreiras invisíveis em volta e em cima do jogador.
 cages:
-  material: GLASS
-  team-colored: true            # duplas: vidro na cor da dupla
+  model: battleroyale:cage       # assets/battleroyale/items/cage.json no pack
+  color: "#22D3EE"               # gemas no solo
+  deathmatch-color: "#EF4444"    # gemas nas jaulas do deathmatch
+  team-colored: true             # duplas: gemas na cor da dupla
 
 # ---------------------------------------------------------------- limites de equilíbrio do loot
 balance:

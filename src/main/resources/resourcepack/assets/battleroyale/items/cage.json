@@ -1,0 +1,12 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "battleroyale:cage/cage",
+  "tints": [
+   {
+    "type": "minecraft:dye",
+    "default": 2282478
+   }
+  ]
+ }
+}

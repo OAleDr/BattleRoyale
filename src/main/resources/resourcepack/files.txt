@@ -1,0 +1,7 @@
+resourcepack/assets/battleroyale/items/cage.json
+resourcepack/assets/battleroyale/models/cage/cage.json
+resourcepack/assets/battleroyale/textures/cage/gem.png
+resourcepack/assets/battleroyale/textures/cage/gold.png
+resourcepack/assets/battleroyale/textures/cage/steel.png
+resourcepack/assets/battleroyale/textures/cage/steel_dark.png
+resourcepack/assets/battleroyale/textures/cage/stone.png
