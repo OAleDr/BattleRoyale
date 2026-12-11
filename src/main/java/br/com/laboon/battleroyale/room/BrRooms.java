@@ -155,7 +155,11 @@ public final class BrRooms implements GameObserver, AutoCloseable {
         String key = "mode:" + mode.id();
         CompletableFuture<Optional<BrGame>> running = opening.get(key);
         if (running != null) return running;
-        CompletableFuture<Optional<BrGame>> started = rooms.openRoomAsync(mode.id())
+        // a sala pronta do modo ainda sendo gerada: espera por ela (sem vaga de memória para outra, abrir falharia)
+        CompletableFuture<Optional<Game>> base = rooms.canOpenRoom(mode.id())
+                ? rooms.openRoomAsync(mode.id())
+                : rooms.pendingOpen(mode.id()).orElseGet(() -> rooms.openRoomAsync(mode.id()));
+        CompletableFuture<Optional<BrGame>> started = base
                 .exceptionally(error -> {
                     plugin.getLogger().log(Level.WARNING, "[Salas] falha ao abrir sala", error);
                     return Optional.empty();
