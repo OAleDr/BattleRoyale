@@ -46,7 +46,7 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
     public record Cages(String model, Color color, Color deathmatchColor, boolean teamColored) {}
 
     /**
-     * Quem morre no primeiro PvP (banho de sangue) renasce no ar, de paraquedas, só com a bússola de minérios e o
+     * Quem morre no primeiro PvP (banho de sangue) renasce no ar, de paraquedas, só com a bússola rastreadora e o
      * livro de receitas.
      *
      * @param max    renascimentos por jogador na fase ({@code 0} = sem limite)

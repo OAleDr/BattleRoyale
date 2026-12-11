@@ -5,6 +5,7 @@ import br.com.laboon.battleroyale.game.BrParticipant;
 import br.com.laboon.battleroyale.game.BrPhase;
 import br.com.laboon.battleroyale.special.Legendary;
 import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.PlayerTracker;
 import br.com.laboon.battleroyale.special.SpecialItems;
 import br.com.laboon.game.player.PlayerState;
 import org.bukkit.Bukkit;
@@ -57,7 +58,7 @@ class RespawnIT extends BattleRoyaleTestBase {
 
         List<ItemStack> kit = items(p[1]);
         assertEquals(2, kit.size(), "só a bússola e o livro: " + kit);
-        assertTrue(kit.stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.ORE_COMPASS)));
+        assertTrue(kit.stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.PLAYER_COMPASS)));
         assertTrue(kit.stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.RECIPE_BOOK)));
         assertTrue(deathAt.getWorld().getEntitiesByClass(Item.class).stream()
                 .anyMatch(e -> e.getItemStack().getType() == Material.IRON_SWORD), "os itens ficam onde morreu");
@@ -72,6 +73,28 @@ class RespawnIT extends BattleRoyaleTestBase {
         assertEquals(PlayerState.SPECTATING, victim.laboon().getState(), "eliminado (vira espectador)");
         assertTrue(victim.died());
         assertFalse(Parachutes.get().orElseThrow().active(p[1].getUniqueId()), "paraquedas some ao ser eliminado");
+    }
+
+    @Test
+    void compassTracksNearestEnemy() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 3, "Rastro");
+        startAndOpen(g);
+        Location base = p[0].getLocation().clone();
+        p[1].teleport(base.clone().add(30, 0, 0));
+        p[2].teleport(base.clone().add(0, 0, 12));
+        assertEquals(p[2], PlayerTracker.nearestEnemy(g, p[0]).orElseThrow(), "o mais perto é quem rastreia");
+
+        // segurando a bússola, a agulha se atualiza sozinha
+        p[0].getInventory().setItemInMainHand(SpecialItems.playerCompass(plugin.services().messages().get()));
+        server.getScheduler().performTicks(11);
+        assertEquals(p[2].getLocation().getBlockX(), p[0].getCompassTarget().getBlockX());
+        assertEquals(p[2].getLocation().getBlockZ(), p[0].getCompassTarget().getBlockZ());
+
+        // o alvo se afasta: passa a apontar para o outro
+        p[2].teleport(base.clone().add(0, 0, 50));
+        server.getScheduler().performTicks(11);
+        assertEquals(p[1].getLocation().getBlockX(), p[0].getCompassTarget().getBlockX());
     }
 
     @Test

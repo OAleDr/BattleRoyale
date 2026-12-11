@@ -164,7 +164,7 @@ respawn:
   broadcast: "<gray><victim> <dark_gray>caiu e <yellow>volta de paraquedas<dark_gray>!"
   broadcast-killed: "<gray><victim> <dark_gray>foi abatido por <red><killer><dark_gray> e <yellow>volta de paraquedas<dark_gray>!"
   screen: {title: "<yellow><bold>DE VOLTA!", subtitle: "<gray>Você renasce de paraquedas, sem itens"}
-  info: "<gold>✈ <yellow>Você voltou de paraquedas! <gray>Use a <aqua>bússola</aqua> para achar minérios e o <gold>livro</gold> para ver as receitas dos lendários."
+  info: "<gold>✈ <yellow>Você voltou de paraquedas! <gray>Use a <red>bússola</red> para achar o inimigo mais próximo e o <gold>livro</gold> para ver as receitas dos lendários."
 
 # ---------------------------------------------------------------- itens lendários
 legendary:
@@ -191,22 +191,14 @@ recipe-book:
     - "<yellow>Clique direito para abrir"
 
 compass:
-  name: "<aqua>Bússola de Minérios"
+  name: "<red>Bússola Rastreadora"
   lore:
-    - "<gray>Aponta para o minério valioso"
-    - "<gray>mais vantajoso por perto."
+    - "<gray>Aponta para o inimigo vivo"
+    - "<gray>mais próximo (nunca para a sua dupla)."
     - ""
-    - "<yellow>Clique direito para procurar"
-  found: "<aqua>➜ <white><ore> <gray>a <yellow><distance> blocos <gray>(<height><gray>)"
-  none: "<red>Nenhum minério valioso por perto."
-  wait: "<gray>Aguarde para procurar de novo..."
+    - "<yellow>Segure para rastrear · clique direito para atualizar"
+  found: "<red>➜ <white><player> <gray>a <yellow><distance> blocos <gray>(<height><gray>)"
+  none: "<gray>Nenhum inimigo para rastrear."
   above: "<green><n> acima"
   below: "<gold><n> abaixo"
-  level: "<white>na sua altura"
-  ores:
-    diamond: "<aqua>Diamante</aqua>"
-    emerald: "<green>Esmeralda</green>"
-    gold: "<gold>Ouro</gold>"
-    lapis: "<blue>Lápis-lazúli</blue>"
-    redstone: "<red>Redstone</red>"
-    iron: "<white>Ferro</white>"
+  level: "<white>mesma altura"

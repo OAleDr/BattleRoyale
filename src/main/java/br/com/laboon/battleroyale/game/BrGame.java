@@ -829,7 +829,7 @@ public final class BrGame {
         if (!config.combat().dropItemsOnDeath() || c.cause() == DeathCause.VOID || at.getY() <= voidY()) return;
         for (ItemStack item : vp.getInventory().getContents()) {
             if (item == null || item.getType().isAir() || LobbyItems.actionOf(item).isPresent()) continue;
-            if (SpecialItems.is(item, SpecialItems.ORE_COMPASS) || SpecialItems.is(item, SpecialItems.RECIPE_BOOK)) continue;
+            if (SpecialItems.is(item, SpecialItems.PLAYER_COMPASS) || SpecialItems.is(item, SpecialItems.RECIPE_BOOK)) continue;
             vp.getWorld().dropItemNaturally(at, item.clone());
         }
         int xp = Math.min(vp.getTotalExperience(), 100);
@@ -874,7 +874,7 @@ public final class BrGame {
         pl.setGameMode(org.bukkit.GameMode.SURVIVAL);
         pl.setFallDistance(0);
         pl.getInventory().clear();
-        pl.getInventory().setItem(0, SpecialItems.oreCompass(messages()));
+        pl.getInventory().setItem(0, SpecialItems.playerCompass(messages()));
         pl.getInventory().setItem(1, SpecialItems.recipeBook(messages()));
         SpecialItems.discover(pl);
         Color color = mode.teams() && p.team() != null ? cageColor(p) : null;

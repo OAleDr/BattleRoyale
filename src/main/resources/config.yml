@@ -111,7 +111,7 @@ loot:
 
 # ---------------------------------------------------------------- renascer (só no primeiro PvP)
 # Quem morre durante o banho de sangue (do início até "pvp-off") reaparece no ar, de paraquedas, sem itens: só com a
-# bússola de minérios e o livro de receitas dos lendários. O que ele carregava fica no chão onde morreu.
+# bússola rastreadora (aponta o inimigo mais próximo) e o livro de receitas dos lendários. O que ele carregava fica no chão onde morreu.
 respawn:
   enabled: true
   max: 0                        # vezes por jogador na fase (0 = sem limite)

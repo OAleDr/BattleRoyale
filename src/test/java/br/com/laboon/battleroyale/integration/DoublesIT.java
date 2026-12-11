@@ -37,6 +37,12 @@ class DoublesIT extends BattleRoyaleTestBase {
         // identificação visual: nome com a cor da dupla no placar
         assertNotNull(p[0].getScoreboard().getEntryTeam(p[1].getName()), "companheiro identificado no placar");
 
+        // a bússola rastreadora nunca aponta para a própria dupla, mesmo com ela colada
+        p[1].teleport(p[0].getLocation().clone().add(1, 0, 0));
+        p[2].teleport(p[0].getLocation().clone().add(40, 0, 0));
+        p[3].teleport(p[0].getLocation().clone().add(0, 0, 60));
+        assertEquals(p[2], br.com.laboon.battleroyale.special.PlayerTracker.nearestEnemy(g, p[0]).orElseThrow());
+
         // sem fogo amigo
         double hp = p[1].getHealth();
         p[1].simulateDamage(4, p[0]);

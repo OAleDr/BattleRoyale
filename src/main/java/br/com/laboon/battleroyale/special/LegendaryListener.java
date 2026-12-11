@@ -43,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Itens especiais em jogo: fabricar os lendários (uma vez por jogador, sem shift-click), as habilidades com o clique
- * direito, o arco da fênix, o elmo contra a borda, a bússola de minérios e o livro de receitas.
+ * direito, o arco da fênix, o elmo contra a borda, a bússola rastreadora e o livro de receitas.
  * <p>
  * Todo dano das habilidades é feito em nome de quem usou ({@code alvo.damage(x, jogador)}), então passa pelas mesmas
  * regras do combate normal: sem PvP fora das fases de PvP, sem fogo amigo e com crédito do abate.
@@ -52,11 +52,11 @@ public final class LegendaryListener implements Listener {
 
     private final Guard guard;
     private final RecipeBookMenu menu;
-    private final OreCompass compass;
+    private final PlayerTracker compass;
     private final NamespacedKey phoenixArrow;
     private final Map<UUID, Map<Legendary, Long>> cooldowns = new ConcurrentHashMap<>();
 
-    public LegendaryListener(Guard guard, RecipeBookMenu menu, OreCompass compass) {
+    public LegendaryListener(Guard guard, RecipeBookMenu menu, PlayerTracker compass) {
         this.guard = guard;
         this.menu = menu;
         this.compass = compass;
@@ -145,9 +145,9 @@ public final class LegendaryListener implements Listener {
             menu.open(p);
             return;
         }
-        if (kind.get().equals(SpecialItems.ORE_COMPASS)) {
+        if (kind.get().equals(SpecialItems.PLAYER_COMPASS)) {
             event.setCancelled(true);
-            compass.use(p, messages());
+            compass.use(p);
             return;
         }
         Optional<Legendary> l = SpecialItems.legendaryOf(hand);

@@ -31,13 +31,13 @@ import java.util.logging.Level;
 
 /**
  * Itens especiais do Battle Royale: os lendários (com receitas na mesa de trabalho), o livro de receitas e a bússola
- * de minérios. Todos marcados no PDC ({@code battleroyale:special_item}) e com o modelo do resource pack do plugin.
+ * rastreadora. Todos marcados no PDC ({@code battleroyale:special_item}) e com o modelo do resource pack do plugin.
  */
 public final class SpecialItems {
 
     public static final String NAMESPACE = "battleroyale";
     public static final String RECIPE_BOOK = "recipe_book";
-    public static final String ORE_COMPASS = "ore_compass";
+    public static final String PLAYER_COMPASS = "player_compass";
     private static final String LEGENDARY_PREFIX = "legendary:";
 
     private static Plugin plugin;
@@ -108,13 +108,13 @@ public final class SpecialItems {
         return item;
     }
 
-    /** Bússola de minérios: a agulha do Minecraft aponta para o minério escolhido (alvo de magnetita). */
-    public static ItemStack oreCompass(Messages m) {
+    /** Bússola rastreadora: a agulha aponta para o inimigo mais próximo (ver {@link PlayerTracker}). */
+    public static ItemStack playerCompass(Messages m) {
         ItemStack item = new ItemStack(Material.COMPASS);
         item.editMeta(meta -> {
             meta.displayName(Text.item(m.raw("compass.name")));
             meta.lore(Text.items(m.list("compass.lore")));
-            meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, ORE_COMPASS);
+            meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, PLAYER_COMPASS);
         });
         return item;
     }

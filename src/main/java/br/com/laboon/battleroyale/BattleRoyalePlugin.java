@@ -1,7 +1,7 @@
 package br.com.laboon.battleroyale;
 
 import br.com.laboon.battleroyale.special.LegendaryListener;
-import br.com.laboon.battleroyale.special.OreCompass;
+import br.com.laboon.battleroyale.special.PlayerTracker;
 import br.com.laboon.battleroyale.special.Parachutes;
 import br.com.laboon.battleroyale.special.RecipeBookMenu;
 import br.com.laboon.battleroyale.special.SpecialItems;
@@ -87,6 +87,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
     private StatsService stats;
     private BrServices services;
     private RecipeBookMenu recipeMenu;
+    private PlayerTracker tracker;
     private boolean started;
 
     @Override
@@ -152,9 +153,11 @@ public class BattleRoyalePlugin extends JavaPlugin {
         SpecialItems.init(this);
         SpecialItems.registerRecipes();
         Parachutes.install(this);
+        tracker = new PlayerTracker(services);
+        tracker.start(this);
         recipeMenu = new RecipeBookMenu(messages::get, (p, l) -> LegendaryListener.craftedBy(guard, p, l));
         List<Listener> listeners = List.of(
-                recipeMenu, new LegendaryListener(guard, recipeMenu, new OreCompass(this)),
+                recipeMenu, new LegendaryListener(guard, recipeMenu, tracker),
                 new ConnectionListener(this, guard, rooms, lobby, messages::get, () -> joinOnConnect),
                 new CombatListener(guard), new MovementListener(guard), new BlockListener(guard, games),
                 new InteractionListener(guard, p -> services.index().gameOf(p.getUniqueId()).ifPresent(g -> {
@@ -259,6 +262,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
         } catch (RuntimeException e) {
             getLogger().log(Level.SEVERE, "Erro ao encerrar as salas", e);
         }
+        if (tracker != null) tracker.stop();
         Parachutes.get().ifPresent(Parachutes::removeAll);
         SpecialItems.unregisterRecipes();
         if (stats != null) stats.close();
