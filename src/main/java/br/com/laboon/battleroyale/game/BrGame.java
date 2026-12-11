@@ -41,7 +41,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.WorldBorder;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
@@ -95,6 +94,7 @@ public final class BrGame {
     private final Set<UUID> leaving = new HashSet<>();
     private final Set<Long> placed = new HashSet<>();
     private final CageService cages;
+    private final CircleBorder border;
     private final BrScoreboards boards;
     private final BossBar bar = BossBar.bossBar(net.kyori.adventure.text.Component.empty(), 1f, BossBar.Color.YELLOW,
             BossBar.Overlay.PROGRESS);
@@ -126,6 +126,8 @@ public final class BrGame {
         this.joiner = joiner;
         this.config = services.config().get();
         this.cages = new CageService(net.kyori.adventure.key.Key.key(config.cages().model()), services.plugin().getLogger());
+        this.border = new CircleBorder(services.plugin(), new org.bukkit.NamespacedKey("battleroyale", "border"), this::world,
+                this::online, () -> phase.playing() ? alivePlayers() : List.of());
         this.boards = new BrScoreboards(services.plugin().getLogger());
     }
 
@@ -180,6 +182,7 @@ public final class BrGame {
     public Game laboon() { return game; }
     public Match match() { return match; }
     public BrPhase phase() { return phase; }
+    public CircleBorder border() { return border; }
     public int elapsed() { return elapsed; }
     public int refills() { return refills; }
     public CageService cages() { return cages; }
@@ -554,13 +557,7 @@ public final class BrGame {
         World w = world();
         if (w == null) return;
         BorderSettings b = mode.border();
-        WorldBorder border = w.getWorldBorder();
-        border.setCenter(map.center().x(), map.center().z());
-        border.setSize(map.borderRadius() * 2.0);
-        border.setDamageAmount(b.damage());
-        border.setDamageBuffer(b.buffer());
-        border.setWarningDistance(b.warning());
-        border.setWarningTimeTicks(15 * 20);
+        border.set(map.center().x(), map.center().z(), map.borderRadius(), b.damage(), b.buffer());
     }
 
     // ------------------------------------------------------------------ relógio e fases
@@ -653,7 +650,7 @@ public final class BrGame {
         phase = BrPhase.BORDER;
         BorderSettings b = mode.border();
         World w = world();
-        if (w != null) w.getWorldBorder().changeSize(b.finalRadius() * 2, b.shrinkSeconds() * 20L);
+        border.shrink(b.finalRadius(), b.shrinkSeconds());
         announce("border", Sound.BLOCK_END_PORTAL_SPAWN, 1.4f, "radius", String.valueOf((int) b.finalRadius()),
                 "time", Text.clock(b.shrinkSeconds()));
     }
@@ -679,10 +676,8 @@ public final class BrGame {
         DeathmatchSettings dm = mode.deathmatch();
         phase = BrPhase.DEATHMATCH_CAGES;
         deathmatchAt = elapsed;
-        WorldBorder border = w.getWorldBorder();
         Coordinate c = map.deathmatchCenter();
-        border.setCenter(c.x(), c.z());
-        border.setSize(map.deathmatchRadius() * 2.0 + 2);
+        border.set(c.x(), c.z(), map.deathmatchRadius() + 1, mode.border().damage(), mode.border().buffer());
         List<Coordinate> spots = map.deathmatchSpawns();
         // duplas lado a lado: ordena por time antes de distribuir as posições
         List<BrParticipant> alive = participants.values().stream()
@@ -731,7 +726,7 @@ public final class BrGame {
         DeathmatchSettings dm = mode.deathmatch();
         deathmatchEndsAt = elapsed + dm.duration();
         World w = world();
-        if (w != null) w.getWorldBorder().changeSize(dm.finalRadius() * 2, dm.shrinkSeconds() * 20L);
+        border.shrink(dm.finalRadius(), dm.shrinkSeconds());
         announce("deathmatch", Sound.ENTITY_ENDER_DRAGON_GROWL, 0.8f, "time", Text.clock(dm.duration()));
     }
 
@@ -886,7 +881,7 @@ public final class BrGame {
     /** Ponto no céu dentro da borda, longe do centro (a Cornucópia) e acima do terreno. */
     private Location airDrop(World w) {
         var c = map.center();
-        double radius = Math.max(16, Math.min(w.getWorldBorder().getSize() / 2.0, map.borderRadius()) - 8);
+        double radius = Math.max(16, Math.min(border.active() ? border.radius() : map.borderRadius(), map.borderRadius()) - 8);
         ThreadLocalRandom r = ThreadLocalRandom.current();
         double angle = r.nextDouble(Math.PI * 2);
         double dist = radius * r.nextDouble(0.2, 0.75);
@@ -917,7 +912,7 @@ public final class BrGame {
         match.getTimers().cancel(CAGE_TIMER);
         cages.removeAll();
         World w = world();
-        if (w != null) w.getWorldBorder().setSize(w.getWorldBorder().getSize());
+        border.freeze();
         MatchResult result = match.getResult().orElse(MatchResult.draw(match.getEliminatedPlayers()));
         boolean draw = result.isDraw();
         List<BrParticipant> winners = participants.values().stream().filter(p -> result.isWinner(p.id())).toList();
@@ -1000,6 +995,7 @@ public final class BrGame {
         disposed = true;
         phase = BrPhase.RESETTING;
         try {
+            border.stop();
             cages.removeAll();
             removeWaitingIsland();
         } catch (RuntimeException e) {
@@ -1155,7 +1151,7 @@ public final class BrGame {
         String date = LocalDate.now().format(DateTimeFormatter.ofPattern(sc.dateFormat()));
         String state = messages().raw("states." + phase.name().toLowerCase(Locale.ROOT));
         World w = world();
-        String borderSize = w == null ? "-" : String.valueOf((int) Math.round(w.getWorldBorder().getSize() / 2));
+        String borderSize = !border.active() ? String.valueOf(map.borderRadius()) : String.valueOf((int) Math.round(border.radius()));
         String pvp = messages().raw(phase.pvp() ? "states.pvp-on" : "states.pvp-off");
         boards.render(sc.lines().get(stage), player -> {
             Optional<BrParticipant> me = participant(player.getUniqueId());

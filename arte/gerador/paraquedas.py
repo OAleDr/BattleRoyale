@@ -164,8 +164,8 @@ def model_json():
         if e["rot"]:
             el["rotation"] = e["rot"]
         out.append(el)
-    textures = {k: f"{NS}:parachute/{k}" for k in TEXTURES}
-    textures["particle"] = f"{NS}:parachute/canopy_top"
+    textures = {k: f"{NS}:item/parachute/{k}" for k in TEXTURES}
+    textures["particle"] = f"{NS}:item/parachute/canopy_top"
     return {
         "textures": textures,
         "elements": out,
@@ -289,12 +289,12 @@ def preview(texs, path, tint=(249, 115, 22)):
 def main():
     out = sys.argv[1]
     base = os.path.join(out, "assets", NS)
-    for d in ("textures/parachute", "models/parachute", "items"):
+    for d in ("textures/item/parachute", "models/parachute", "items"):
         os.makedirs(os.path.join(base, d), exist_ok=True)
     texs = {}
     for name, fn in TEXTURES.items():
         texs[name] = fn()
-        Image.fromarray(texs[name], "RGBA").save(os.path.join(base, "textures", "parachute", name + ".png"))
+        Image.fromarray(texs[name], "RGBA").save(os.path.join(base, "textures", "item", "parachute", name + ".png"))
     with open(os.path.join(base, "models", "parachute", "parachute.json"), "w") as f:
         json.dump(model_json(), f, indent=1)
     with open(os.path.join(base, "items", "parachute.json"), "w") as f:

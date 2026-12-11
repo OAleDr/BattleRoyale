@@ -1,11 +1,11 @@
 {
  "textures": {
-  "steel": "battleroyale:cage/steel",
-  "steel_dark": "battleroyale:cage/steel_dark",
-  "gold": "battleroyale:cage/gold",
-  "stone": "battleroyale:cage/stone",
-  "gem": "battleroyale:cage/gem",
-  "particle": "battleroyale:cage/steel"
+  "steel": "battleroyale:item/cage/steel",
+  "steel_dark": "battleroyale:item/cage/steel_dark",
+  "gold": "battleroyale:item/cage/gold",
+  "stone": "battleroyale:item/cage/stone",
+  "gem": "battleroyale:item/cage/gem",
+  "particle": "battleroyale:item/cage/steel"
  },
  "elements": [
   {

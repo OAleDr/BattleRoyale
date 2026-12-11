@@ -1,0 +1,43 @@
+{
+ "textures": {
+  "stripes": "battleroyale:item/border/stripes",
+  "particle": "battleroyale:item/border/stripes"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    8
+   ],
+   "to": [
+    16,
+    16,
+    8
+   ],
+   "shade": false,
+   "faces": {
+    "south": {
+     "texture": "#stripes",
+     "tintindex": 0,
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "north": {
+     "texture": "#stripes",
+     "tintindex": 0,
+     "uv": [
+      16,
+      0,
+      0,
+      16
+     ]
+    }
+   }
+  }
+ ]
+}

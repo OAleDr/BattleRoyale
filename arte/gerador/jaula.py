@@ -165,8 +165,8 @@ def model_json():
                 face["tintindex"] = 0
             faces[f] = face
         out.append({"from": list(a), "to": list(b), "faces": faces})
-    textures = {k: f"{NS}:cage/{k}" for k in TEXTURES}
-    textures["particle"] = f"{NS}:cage/steel"
+    textures = {k: f"{NS}:item/cage/{k}" for k in TEXTURES}
+    textures["particle"] = f"{NS}:item/cage/steel"
     return {
         "textures": textures,
         "elements": out,
@@ -259,13 +259,13 @@ def preview(texs, path, tint=(34, 211, 238)):
 def main():
     out = sys.argv[1]
     base = os.path.join(out, "assets", NS)
-    os.makedirs(os.path.join(base, "textures", "cage"), exist_ok=True)
+    os.makedirs(os.path.join(base, "textures", "item", "cage"), exist_ok=True)
     os.makedirs(os.path.join(base, "models", "cage"), exist_ok=True)
     os.makedirs(os.path.join(base, "items"), exist_ok=True)
     texs = {}
     for name, fn in TEXTURES.items():
         texs[name] = fn()
-        Image.fromarray(texs[name], "RGBA").save(os.path.join(base, "textures", "cage", name + ".png"))
+        Image.fromarray(texs[name], "RGBA").save(os.path.join(base, "textures", "item", "cage", name + ".png"))
     with open(os.path.join(base, "models", "cage", "cage.json"), "w") as f:
         json.dump(model_json(), f, indent=1)
     with open(os.path.join(base, "items", "cage.json"), "w") as f:

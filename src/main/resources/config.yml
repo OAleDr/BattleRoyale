@@ -59,12 +59,14 @@ modes:
       warnings: [60, 30, 10, 5]
 
 # ---------------------------------------------------------------- borda (fase 4)
+# Borda redonda em volta da área (parede de faixas: ciano parada, vermelha fechando). O raio inicial é o do mapa
+# (world.border-radius). A borda quadrada do Minecraft fica bem mais longe, sem dano, só como limite do mundo.
 border:
   shrink-seconds: 420           # tempo para a borda ir do tamanho do mapa até o raio final
   final-radius: 25
   damage: 1.0                   # dano por segundo por bloco fora da borda
-  buffer: 1.0
-  warning-distance: 12
+  buffer: 1.0                   # blocos fora da borda sem dano
+  warning-distance: 12          # (não usado pela borda redonda)
 
 # ---------------------------------------------------------------- deathmatch (fase final)
 deathmatch:

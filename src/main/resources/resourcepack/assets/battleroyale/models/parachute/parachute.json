@@ -1,11 +1,11 @@
 {
  "textures": {
-  "canopy": "battleroyale:parachute/canopy",
-  "canopy_top": "battleroyale:parachute/canopy_top",
-  "gold": "battleroyale:parachute/gold",
-  "rope": "battleroyale:parachute/rope",
-  "harness": "battleroyale:parachute/harness",
-  "particle": "battleroyale:parachute/canopy_top"
+  "canopy": "battleroyale:item/parachute/canopy",
+  "canopy_top": "battleroyale:item/parachute/canopy_top",
+  "gold": "battleroyale:item/parachute/gold",
+  "rope": "battleroyale:item/parachute/rope",
+  "harness": "battleroyale:item/parachute/harness",
+  "particle": "battleroyale:item/parachute/canopy_top"
  },
  "elements": [
   {
