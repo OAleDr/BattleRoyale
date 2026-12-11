@@ -11,6 +11,7 @@ import br.com.laboon.game.event.GameDeathEvent;
 import br.com.laboon.game.event.GameEvent;
 import br.com.laboon.game.event.GameStateChangeEvent;
 import br.com.laboon.game.event.PlayerLeaveGameEvent;
+import br.com.laboon.game.event.PlayerRespawnEvent;
 import br.com.laboon.game.event.Subscription;
 import br.com.laboon.game.match.JoinResult;
 import br.com.laboon.game.match.Match;
@@ -53,6 +54,7 @@ public final class BrGameManager implements AutoCloseable {
         }));
         subscribe(CountdownTickEvent.class, e -> game(e.match()).ifPresent(g -> g.onCountdownTick(e.secondsRemaining())));
         subscribe(GameDeathEvent.class, e -> game(e.match()).ifPresent(g -> g.onDeath(e)));
+        subscribe(PlayerRespawnEvent.class, e -> game(e.match()).ifPresent(g -> g.onRespawn(e.player().getUniqueId())));
         subscribe(PlayerLeaveGameEvent.class, e -> game(e.match()).ifPresent(g -> g.onLaboonLeave(e.player().getUniqueId())));
     }
 
@@ -80,7 +82,9 @@ public final class BrGameManager implements AutoCloseable {
         laboon.registerMode(mode.id(), BrGameMode.settings(mode, null, rejoin, credit),
                 arena -> new BrGameMode(BrGameMode.settings(mode, mapOf.apply(arena).orElse(null),
                         services.config().get().combat().rejoinSeconds(), services.config().get().combat().killCreditSeconds()),
-                        services.config().get().combat().rejoinSeconds() > 0));
+                        services.config().get().combat().rejoinSeconds() > 0)
+                        // no banho de sangue quem morre volta de paraquedas (o BrGame decide)
+                        .respawnWhen((match, player) -> game(match).map(g -> g.canRespawn(player.getUniqueId())).orElse(false)));
     }
 
     public synchronized BrGame attach(Game game, String roomId, BrMap map, BrMode mode, Function<GamePlayer, JoinResult> joiner) {

@@ -109,6 +109,22 @@ loot:
   seed: 0                       # 0 = aleatória por partida; fixe para reproduzir um problema
   refill-policy: REPLACE        # REPLACE ou EMPTY_SLOTS
 
+# ---------------------------------------------------------------- renascer (só no primeiro PvP)
+# Quem morre durante o banho de sangue (do início até "pvp-off") reaparece no ar, de paraquedas, sem itens: só com a
+# bússola de minérios e o livro de receitas dos lendários. O que ele carregava fica no chão onde morreu.
+respawn:
+  enabled: true
+  max: 0                        # vezes por jogador na fase (0 = sem limite)
+  height: 70                    # blocos acima do chão
+  parachute-model: battleroyale:parachute
+
+# ---------------------------------------------------------------- itens lendários (mesa de trabalho)
+# Receitas no livro de receitas (/br receitas) e no livro de receitas do próprio Minecraft.
+legendary:
+  enabled: true
+  once-per-player: true         # cada lendário só uma vez por jogador em cada partida
+  announce: true                # avisa a sala quando alguém fabrica um lendário
+
 # Jaulas no chão: modelo 3D (resource pack do servidor) + barreiras invisíveis em volta e em cima do jogador.
 cages:
   model: battleroyale:cage       # assets/battleroyale/items/cage.json no pack

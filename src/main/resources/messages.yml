@@ -9,6 +9,7 @@ help:
     - "<yellow>/br sair <gray>- sair da partida"
     - "<yellow>/br stats [jogador] [modo] <gray>- estatísticas"
     - "<yellow>/br modos <gray>- modos disponíveis"
+    - "<yellow>/br receitas <gray>- receitas dos itens lendários"
   admin:
     - "<red>Admin: <yellow>/br salas <gray>· <yellow>/br iniciar [modo|sala] <gray>· <yellow>/br pular [sala]"
     - "<red>Admin: <yellow>/br parar [sala] <gray>· <yellow>/br reload"
@@ -157,3 +158,55 @@ lobby-items:
   leave:
     name: "<red>Sair <gray>(clique direito)"
     lore: ["<gray>Volta ao lobby."]
+
+# ---------------------------------------------------------------- renascer de paraquedas (1º PvP)
+respawn:
+  broadcast: "<gray><victim> <dark_gray>caiu e <yellow>volta de paraquedas<dark_gray>!"
+  broadcast-killed: "<gray><victim> <dark_gray>foi abatido por <red><killer><dark_gray> e <yellow>volta de paraquedas<dark_gray>!"
+  screen: {title: "<yellow><bold>DE VOLTA!", subtitle: "<gray>Você renasce de paraquedas, sem itens"}
+  info: "<gold>✈ <yellow>Você voltou de paraquedas! <gray>Use a <aqua>bússola</aqua> para achar minérios e o <gold>livro</gold> para ver as receitas dos lendários."
+
+# ---------------------------------------------------------------- itens lendários
+legendary:
+  crafted: "<gold>✦ <yellow><player> <gray>fabricou <item><gray>!"
+  already: "<red>Você já fabricou esse lendário nesta partida."
+  shift: "<red>Fabrique os lendários um de cada vez (sem shift)."
+  not-playing: "<red>Só dá para fabricar lendários durante a partida."
+  disabled: "<red>Os itens lendários estão desligados."
+  cooldown: "<red>Habilidade recarregando: <yellow><seconds>s"
+  no-target: "<red>Nenhum inimigo na mira."
+  menu-title: "<dark_gray>Receitas lendárias"
+  recipe-title: "<dark_gray>Receita: <item>"
+  click: "<yellow>Clique para ver a receita"
+  crafted-mark: "<green>✔ Você já fabricou"
+  back: "<gray>« Voltar"
+  arrow: "<yellow>Mesa de trabalho <gray>· você precisa de:"
+
+recipe-book:
+  name: "<gold>Livro de Receitas"
+  lore:
+    - "<gray>Como fabricar os itens lendários"
+    - "<gray>na mesa de trabalho."
+    - ""
+    - "<yellow>Clique direito para abrir"
+
+compass:
+  name: "<aqua>Bússola de Minérios"
+  lore:
+    - "<gray>Aponta para o minério valioso"
+    - "<gray>mais vantajoso por perto."
+    - ""
+    - "<yellow>Clique direito para procurar"
+  found: "<aqua>➜ <white><ore> <gray>a <yellow><distance> blocos <gray>(<height><gray>)"
+  none: "<red>Nenhum minério valioso por perto."
+  wait: "<gray>Aguarde para procurar de novo..."
+  above: "<green><n> acima"
+  below: "<gold><n> abaixo"
+  level: "<white>na sua altura"
+  ores:
+    diamond: "<aqua>Diamante</aqua>"
+    emerald: "<green>Esmeralda</green>"
+    gold: "<gold>Ouro</gold>"
+    lapis: "<blue>Lápis-lazúli</blue>"
+    redstone: "<red>Redstone</red>"
+    iron: "<white>Ferro</white>"

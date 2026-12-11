@@ -20,7 +20,7 @@ import java.util.Locale;
  */
 public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot, Cages cages, Rewards rewards,
                        BalanceLimits balance, BorderSettings border, DeathmatchSettings deathmatch,
-                       WorldSettings world, int scoreboardRefreshTicks) {
+                       WorldSettings world, int scoreboardRefreshTicks, Respawn respawn, Legendary legendary) {
 
     public record Rooms(String serverName, boolean joinOnConnect, String storage, boolean standalone,
                         int idleTimeoutSeconds, int maxRooms, double maxMemoryUsage, long reservedMemoryMb,
@@ -44,6 +44,24 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
      * @param deathmatchColor cor das gemas nas jaulas do deathmatch
      */
     public record Cages(String model, Color color, Color deathmatchColor, boolean teamColored) {}
+
+    /**
+     * Quem morre no primeiro PvP (banho de sangue) renasce no ar, de paraquedas, só com a bússola de minérios e o
+     * livro de receitas.
+     *
+     * @param max    renascimentos por jogador na fase ({@code 0} = sem limite)
+     * @param height blocos acima do chão onde o jogador reaparece
+     * @param model  modelo do paraquedas no resource pack
+     */
+    public record Respawn(boolean enabled, int max, int height, String model) {}
+
+    /**
+     * Itens lendários fabricados na mesa de trabalho (receitas no livro).
+     *
+     * @param oncePerPlayer cada lendário só uma vez por jogador em cada partida
+     * @param announce      avisa a sala quando alguém fabrica um
+     */
+    public record Legendary(boolean enabled, boolean oncePerPlayer, boolean announce) {}
 
     public record Rewards(long coinsWin, long coinsKill, long coinsParticipation, long xpWin, long xpKill,
                           long xpParticipation) {}
@@ -97,6 +115,16 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
                 color(c.getString("cages.deathmatch-color", "#EF4444"), "cages.deathmatch-color", 0xEF4444, issues),
                 c.getBoolean("cages.team-colored", true));
 
+        String chute = c.getString("respawn.parachute-model", "battleroyale:parachute").trim().toLowerCase(Locale.ROOT);
+        if (!chute.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+            issues.add("respawn.parachute-model inválido (usando battleroyale:parachute)");
+            chute = "battleroyale:parachute";
+        }
+        Respawn respawn = new Respawn(c.getBoolean("respawn.enabled", true), Math.max(0, c.getInt("respawn.max", 0)),
+                Math.max(10, Math.min(200, c.getInt("respawn.height", 70))), chute);
+        Legendary legendary = new Legendary(c.getBoolean("legendary.enabled", true),
+                c.getBoolean("legendary.once-per-player", true), c.getBoolean("legendary.announce", true));
+
         Rewards rewards = new Rewards(c.getLong("rewards.coins.win", 50), c.getLong("rewards.coins.kill", 10),
                 c.getLong("rewards.coins.participation", 5), c.getLong("rewards.experience.win", 100),
                 c.getLong("rewards.experience.kill", 20), c.getLong("rewards.experience.participation", 10));
@@ -107,7 +135,7 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
         return new BrConfig(rooms, c.getString("lobby.server", "auto"), combat, loot, cages, rewards,
                 BalanceLimits.load(c.getConfigurationSection("balance")), border, deathmatch,
                 WorldSettings.load(c.getConfigurationSection("world"), issues),
-                Math.max(5, c.getInt("scoreboard.refresh-ticks", 20)));
+                Math.max(5, c.getInt("scoreboard.refresh-ticks", 20)), respawn, legendary);
     }
 
     private static Difficulty difficulty(String raw, List<String> issues) {

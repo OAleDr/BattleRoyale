@@ -25,6 +25,8 @@ public final class BrParticipant {
     private boolean died;
     private int survivedUntil = -1;
     private boolean recorded;
+    private int respawns;
+    private final java.util.Set<String> crafted = new java.util.HashSet<>();
 
     public BrParticipant(Player p, PlayerSnapshot snapshot) {
         this.id = p.getUniqueId();
@@ -53,6 +55,13 @@ public final class BrParticipant {
     public int survivedUntil() { return survivedUntil; }
     public boolean recorded() { return recorded; }
     public void recorded(boolean v) { recorded = v; }
+
+    /** Vezes que renasceu de paraquedas no primeiro PvP. */
+    public int respawns() { return respawns; }
+    public void respawned() { respawns++; }
+    /** Lendários que já fabricou nesta partida. */
+    public boolean crafted(String legendary) { return crafted.contains(legendary); }
+    public void craft(String legendary) { crafted.add(legendary); }
 
     public boolean alive() {
         return player.isAlive();

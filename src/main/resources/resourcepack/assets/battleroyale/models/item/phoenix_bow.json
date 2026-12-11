@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/bow",
+ "textures": {
+  "layer0": "battleroyale:item/phoenix_bow"
+ }
+}

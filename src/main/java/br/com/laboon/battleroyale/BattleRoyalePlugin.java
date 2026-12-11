@@ -1,5 +1,10 @@
 package br.com.laboon.battleroyale;
 
+import br.com.laboon.battleroyale.special.LegendaryListener;
+import br.com.laboon.battleroyale.special.OreCompass;
+import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.RecipeBookMenu;
+import br.com.laboon.battleroyale.special.SpecialItems;
 import br.com.laboon.battleroyale.command.BrCommand;
 import br.com.laboon.battleroyale.config.BrConfig;
 import br.com.laboon.battleroyale.config.Messages;
@@ -81,6 +86,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
     private RoomCatalog catalog;
     private StatsService stats;
     private BrServices services;
+    private RecipeBookMenu recipeMenu;
     private boolean started;
 
     @Override
@@ -94,7 +100,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
         try {
             var pack = new br.com.laboon.battleroyale.util.ResourcePackBootstrap(this::getResource,
                     getDataFolder().toPath(), getLogger()).copyDefaults();
-            if (pack.total() > 0) getLogger().info("[ResourcePack] " + pack.total() + " arquivo(s) da jaula copiado(s).");
+            if (pack.total() > 0) getLogger().info("[ResourcePack] " + pack.total() + " arquivo(s) do resource pack copiado(s) (jaula, paraquedas e lendários).");
         } catch (RuntimeException e) {
             getLogger().log(Level.WARNING, "[ResourcePack] falha ao copiar o modelo da jaula", e);
         }
@@ -143,7 +149,12 @@ public class BattleRoyalePlugin extends JavaPlugin {
         observers.add(isolation);
 
         Guard guard = new Guard(services);
+        SpecialItems.init(this);
+        SpecialItems.registerRecipes();
+        Parachutes.install(this);
+        recipeMenu = new RecipeBookMenu(messages::get, (p, l) -> LegendaryListener.craftedBy(guard, p, l));
         List<Listener> listeners = List.of(
+                recipeMenu, new LegendaryListener(guard, recipeMenu, new OreCompass(this)),
                 new ConnectionListener(this, guard, rooms, lobby, messages::get, () -> joinOnConnect),
                 new CombatListener(guard), new MovementListener(guard), new BlockListener(guard, games),
                 new InteractionListener(guard, p -> services.index().gameOf(p.getUniqueId()).ifPresent(g -> {
@@ -155,7 +166,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
 
         PluginCommand command = getCommand("battleroyale");
         if (command == null) throw new IllegalStateException("Comando /battleroyale ausente no plugin.yml");
-        BrCommand executor = new BrCommand(services, rooms, games, this::reloadAll);
+        BrCommand executor = new BrCommand(services, rooms, games, this::reloadAll, recipeMenu::open);
         command.setExecutor(executor);
         command.setTabCompleter(executor);
 
@@ -248,6 +259,8 @@ public class BattleRoyalePlugin extends JavaPlugin {
         } catch (RuntimeException e) {
             getLogger().log(Level.SEVERE, "Erro ao encerrar as salas", e);
         }
+        Parachutes.get().ifPresent(Parachutes::removeAll);
+        SpecialItems.unregisterRecipes();
         if (stats != null) stats.close();
         if (gameContext != null) gameContext.close();
     }

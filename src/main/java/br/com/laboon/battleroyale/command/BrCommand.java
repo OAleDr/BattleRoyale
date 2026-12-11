@@ -40,7 +40,11 @@ public final class BrCommand implements TabExecutor {
     private final Supplier<Messages> messages;
     private final Supplier<List<String>> reload;
 
-    public BrCommand(BrServices services, BrRooms rooms, BrGameManager games, Supplier<List<String>> reload) {
+    private final java.util.function.Consumer<Player> recipes;
+
+    public BrCommand(BrServices services, BrRooms rooms, BrGameManager games, Supplier<List<String>> reload,
+                     java.util.function.Consumer<Player> recipes) {
+        this.recipes = recipes;
         this.services = services;
         this.rooms = rooms;
         this.games = games;
@@ -56,6 +60,10 @@ public final class BrCommand implements TabExecutor {
         switch (sub) {
             case "join", "play", "jogar", "entrar" -> join(sender, rest);
             case "leave", "sair" -> leave(sender);
+            case "receitas", "recipes", "lendarios" -> {
+                if (sender instanceof Player p) recipes.accept(p);
+                else sender.sendMessage(Text.parse("<red>Só jogadores."));
+            }
             case "stats", "status" -> stats(sender, rest);
             case "modes", "modos" -> rooms.modes().forEach(m -> sender.sendMessage(Text.parse("<gold>" + m.id() + " <gray>- "
                     + m.displayName() + " (" + m.minPlayers() + "-" + m.maxPlayers() + ", " + (m.teams() ? "duplas" : "solo") + ")")));
@@ -242,7 +250,7 @@ public final class BrCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         List<String> options;
         if (args.length == 1) {
-            options = new ArrayList<>(List.of("entrar", "sair", "stats", "modos"));
+            options = new ArrayList<>(List.of("entrar", "sair", "stats", "modos", "receitas"));
             if (sender.hasPermission(ADMIN)) options.addAll(List.of("salas", "iniciar", "pular", "parar", "reload"));
         } else if (args.length == 2 && List.of("join", "entrar", "jogar", "play").contains(args[0].toLowerCase(Locale.ROOT))) {
             options = rooms.modes().stream().map(BrMode::id).toList();

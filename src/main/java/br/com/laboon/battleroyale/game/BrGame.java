@@ -32,6 +32,9 @@ import br.com.laboon.battleroyale.util.Text;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
+import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.SpecialItems;
+import br.com.laboon.game.death.DeathOutcome;
 import org.bukkit.FireworkEffect;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -537,6 +540,7 @@ public final class BrGame {
         elapsed = 0;
         setupBorder();
         for (Player pl : alivePlayers()) {
+            SpecialItems.discover(pl);
             messages().title(pl, "titles.start", 5, 40, 10);
             pl.playSound(pl.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
         }
@@ -777,7 +781,7 @@ public final class BrGame {
         DeathContext c = event.context();
         BrParticipant victim = participants.get(c.victim().getUniqueId());
         if (victim == null) return;
-        victim.died(elapsed);
+        Parachutes.get().ifPresent(ps -> ps.remove(victim.id(), false)); // morreu ainda no ar
         BrParticipant killer = c.killer() == null || c.killer().getUniqueId().equals(victim.id()) ? null
                 : participants.get(c.killer().getUniqueId());
         if (killer != null) {
@@ -785,6 +789,11 @@ public final class BrGame {
             Player kp = Bukkit.getPlayer(killer.id());
             if (kp != null) kp.playSound(kp.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
         }
+        if (event.outcome() == DeathOutcome.RESPAWN) {
+            onRespawnDeath(victim, killer, c);
+            return;
+        }
+        victim.died(elapsed);
         String cause = switch (c.cause()) {
             case VOID -> "void";
             case DISCONNECT -> "disconnect";
@@ -802,15 +811,7 @@ public final class BrGame {
         Player vp = Bukkit.getPlayer(victim.id());
         if (vp != null && vp.isOnline()) {
             Location at = vp.getLocation();
-            if (config.combat().dropItemsOnDeath() && c.cause() != DeathCause.VOID && at.getY() > voidY()) {
-                for (ItemStack item : vp.getInventory().getContents()) {
-                    if (item != null && !item.getType().isAir() && LobbyItems.actionOf(item).isEmpty()) {
-                        vp.getWorld().dropItemNaturally(at, item.clone());
-                    }
-                }
-                int xp = Math.min(vp.getTotalExperience(), 100);
-                if (xp > 0) vp.getWorld().spawn(at, org.bukkit.entity.ExperienceOrb.class, orb -> orb.setExperience(xp));
-            }
+            dropInventory(vp, at, c);
             PlayerSnapshot.reset(vp);
             if (c.cause() != DeathCause.DISCONNECT) {
                 if (at.getY() <= voidY() + 2 || c.cause() == DeathCause.VOID) vp.teleport(spectatorLocation());
@@ -821,6 +822,85 @@ public final class BrGame {
             }
         }
         refreshBoards();
+    }
+
+    /** Os itens de quem morreu ficam no chão (menos os itens do lobby e o kit de quem renasce). */
+    private void dropInventory(Player vp, Location at, DeathContext c) {
+        if (!config.combat().dropItemsOnDeath() || c.cause() == DeathCause.VOID || at.getY() <= voidY()) return;
+        for (ItemStack item : vp.getInventory().getContents()) {
+            if (item == null || item.getType().isAir() || LobbyItems.actionOf(item).isPresent()) continue;
+            if (SpecialItems.is(item, SpecialItems.ORE_COMPASS) || SpecialItems.is(item, SpecialItems.RECIPE_BOOK)) continue;
+            vp.getWorld().dropItemNaturally(at, item.clone());
+        }
+        int xp = Math.min(vp.getTotalExperience(), 100);
+        if (xp > 0) vp.getWorld().spawn(at, org.bukkit.entity.ExperienceOrb.class, orb -> orb.setExperience(xp));
+    }
+
+    // ------------------------------------------------------------------ renascer de paraquedas (1º PvP)
+
+    /**
+     * Quem morre no banho de sangue (do abrir das jaulas até o PvP desligar) volta ao jogo caindo de paraquedas,
+     * sem os itens: só a bússola de minérios e o livro de receitas dos lendários.
+     */
+    public boolean canRespawn(UUID id) {
+        BrConfig.Respawn r = config.respawn();
+        if (r == null || !r.enabled() || phase != BrPhase.BLOODBATH || disposed) return false;
+        BrParticipant p = participants.get(id);
+        if (p == null) return false;
+        Player pl = Bukkit.getPlayer(id);
+        if (pl == null || !pl.isOnline()) return false;
+        return r.max() <= 0 || p.respawns() < r.max();
+    }
+
+    private void onRespawnDeath(BrParticipant victim, BrParticipant killer, DeathContext c) {
+        victim.respawned();
+        messages().broadcast(online(), killer == null ? "respawn.broadcast" : "respawn.broadcast-killed",
+                "victim", victim.name(), "killer", killer == null ? "" : killer.name());
+        Player vp = Bukkit.getPlayer(victim.id());
+        if (vp == null || !vp.isOnline()) return;
+        dropInventory(vp, vp.getLocation(), c);
+        PlayerSnapshot.reset(vp);
+        vp.playSound(vp.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 0.7f);
+        messages().title(vp, "respawn.screen", 0, 40, 10, "killer", killer == null ? "" : killer.name());
+    }
+
+    /** O Laboon-Game devolveu o jogador à partida (estado "jogando"): cai do céu com o paraquedas. */
+    void onRespawn(UUID id) {
+        BrParticipant p = participants.get(id);
+        Player pl = Bukkit.getPlayer(id);
+        World w = world();
+        if (p == null || pl == null || !pl.isOnline() || w == null || disposed) return;
+        pl.teleport(airDrop(w));
+        pl.setGameMode(org.bukkit.GameMode.SURVIVAL);
+        pl.setFallDistance(0);
+        pl.getInventory().clear();
+        pl.getInventory().setItem(0, SpecialItems.oreCompass(messages()));
+        pl.getInventory().setItem(1, SpecialItems.recipeBook(messages()));
+        SpecialItems.discover(pl);
+        Color color = mode.teams() && p.team() != null ? cageColor(p) : null;
+        Parachutes.get().ifPresent(ps -> ps.deploy(pl, config.respawn().model(), color));
+        messages().send(pl, "respawn.info");
+        refreshBoards();
+    }
+
+    /** Ponto no céu dentro da borda, longe do centro (a Cornucópia) e acima do terreno. */
+    private Location airDrop(World w) {
+        var c = map.center();
+        double radius = Math.max(16, Math.min(w.getWorldBorder().getSize() / 2.0, map.borderRadius()) - 8);
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        double angle = r.nextDouble(Math.PI * 2);
+        double dist = radius * r.nextDouble(0.2, 0.75);
+        int x = (int) Math.floor(c.x() + Math.cos(angle) * dist);
+        int z = (int) Math.floor(c.z() + Math.sin(angle) * dist);
+        int ground;
+        try {
+            ground = w.getHighestBlockYAt(x, z);
+        } catch (RuntimeException e) {
+            ground = (int) c.y();
+        }
+        int y = Math.min(ground + config.respawn().height(), w.getMaxHeight() - 8);
+        float yaw = (float) Math.toDegrees(Math.atan2(-(c.x() - x), c.z() - z));
+        return new Location(w, x + 0.5, y, z + 0.5, yaw, 10);
     }
 
     /** Um baú do mapa foi aberto por um jogador vivo (estatística). */
@@ -931,6 +1011,7 @@ public final class BrGame {
             boards.remove(p.id());
             services.index().unbind(p.id(), this);
             Player pl = Bukkit.getPlayer(p.id());
+            Parachutes.get().ifPresent(ps -> ps.remove(p.id(), false));
             if (pl != null) {
                 pl.hideBossBar(bar);
                 BrSpectators.leave(pl);

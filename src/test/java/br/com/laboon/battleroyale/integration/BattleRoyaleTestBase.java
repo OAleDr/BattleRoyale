@@ -109,6 +109,7 @@ abstract class BattleRoyaleTestBase {
             y.set(p + "events.end", END);
             y.set(p + "events.warnings", List.of(2));
         }
+        y.set("respawn.enabled", false); // ligado só no RespawnIT
         customize(y);
         File file = new File(dataFolder(), "config.yml");
         file.getParentFile().mkdirs();

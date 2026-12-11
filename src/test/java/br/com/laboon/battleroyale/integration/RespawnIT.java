@@ -1,0 +1,99 @@
+package br.com.laboon.battleroyale.integration;
+
+import br.com.laboon.battleroyale.game.BrGame;
+import br.com.laboon.battleroyale.game.BrParticipant;
+import br.com.laboon.battleroyale.game.BrPhase;
+import br.com.laboon.battleroyale.special.Legendary;
+import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.SpecialItems;
+import br.com.laboon.game.player.PlayerState;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Item;
+import org.bukkit.inventory.ItemStack;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Quem morre no primeiro PvP volta de paraquedas, só com a bússola e o livro de receitas. */
+class RespawnIT extends BattleRoyaleTestBase {
+
+    @Override
+    void customize(YamlConfiguration config) {
+        config.set("respawn.enabled", true);
+        config.set("respawn.max", 1);
+    }
+
+    private static List<ItemStack> items(PlayerMock p) {
+        return Arrays.stream(p.getInventory().getContents()).filter(Objects::nonNull).filter(i -> !i.getType().isAir()).toList();
+    }
+
+    @Test
+    void deathInBloodbathRespawnsWithParachute() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 3, "Para");
+        startAndOpen(g);
+
+        p[1].getInventory().addItem(new ItemStack(Material.IRON_SWORD));
+        Location deathAt = p[1].getLocation();
+        p[1].setHealth(2);
+        p[1].simulateDamage(10, p[0]);
+
+        BrParticipant victim = g.participant(p[1].getUniqueId()).orElseThrow();
+        assertEquals(PlayerState.PLAYING, victim.laboon().getState(), "renasce em vez de ser eliminado");
+        assertEquals(1, victim.respawns());
+        assertFalse(victim.died());
+        assertEquals(GameMode.SURVIVAL, p[1].getGameMode());
+        assertEquals(20.0, p[1].getHealth(), 1e-6, "volta com a vida cheia");
+        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate conta para quem matou");
+
+        List<ItemStack> kit = items(p[1]);
+        assertEquals(2, kit.size(), "só a bússola e o livro: " + kit);
+        assertTrue(kit.stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.ORE_COMPASS)));
+        assertTrue(kit.stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.RECIPE_BOOK)));
+        assertTrue(deathAt.getWorld().getEntitiesByClass(Item.class).stream()
+                .anyMatch(e -> e.getItemStack().getType() == Material.IRON_SWORD), "os itens ficam onde morreu");
+
+        int ground = p[1].getWorld().getHighestBlockYAt(p[1].getLocation());
+        assertTrue(p[1].getLocation().getY() > ground + 20, "cai do céu: y=" + p[1].getLocation().getY() + " chão=" + ground);
+        assertTrue(Parachutes.get().orElseThrow().active(p[1].getUniqueId()), "paraquedas aberto");
+        assertFalse(p[1].getPassengers().isEmpty(), "modelo do paraquedas preso ao jogador");
+
+        // segunda morte no banho de sangue: o limite (max: 1) já foi usado
+        p[1].simulateDamage(100, p[0]);
+        assertEquals(PlayerState.SPECTATING, victim.laboon().getState(), "eliminado (vira espectador)");
+        assertTrue(victim.died());
+        assertFalse(Parachutes.get().orElseThrow().active(p[1].getUniqueId()), "paraquedas some ao ser eliminado");
+    }
+
+    @Test
+    void afterBloodbathDeathEliminates() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 3, "Mine");
+        startAndOpen(g);
+        untilElapsed(g, PVP_OFF);
+        assertEquals(BrPhase.MINING, g.phase());
+        g.match().handleDeath(p[2].getUniqueId(), br.com.laboon.game.death.DeathCause.FALL, null);
+        assertEquals(PlayerState.SPECTATING, g.participant(p[2].getUniqueId()).orElseThrow().laboon().getState(),
+                "fora do primeiro PvP não renasce");
+    }
+
+    @Test
+    void legendaryRecipesAreRegistered() {
+        openRoom("solo");
+        for (Legendary l : Legendary.values()) {
+            var recipe = Bukkit.getRecipe(SpecialItems.recipeKey(l));
+            assertNotNull(recipe, "receita de " + l.id());
+            assertEquals(l, SpecialItems.legendaryOf(recipe.getResult()).orElseThrow());
+            assertEquals(l, SpecialItems.legendaryOf(recipe).orElseThrow());
+        }
+    }
+}
