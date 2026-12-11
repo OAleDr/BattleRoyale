@@ -1,0 +1,159 @@
+# Mensagens do Battle Royale (MiniMessage; também aceita &a). Placeholders entre <>.
+prefix: "<dark_gray>[<gold>Battle Royale<dark_gray>] <reset>"
+no-permission: "<red>Sem permissão."
+
+help:
+  player:
+    - "<gold><bold>Battle Royale"
+    - "<yellow>/br entrar [modo] <gray>- entrar numa partida"
+    - "<yellow>/br sair <gray>- sair da partida"
+    - "<yellow>/br stats [jogador] [modo] <gray>- estatísticas"
+    - "<yellow>/br modos <gray>- modos disponíveis"
+  admin:
+    - "<red>Admin: <yellow>/br salas <gray>· <yellow>/br iniciar [modo|sala] <gray>· <yellow>/br pular [sala]"
+    - "<red>Admin: <yellow>/br parar [sala] <gray>· <yellow>/br reload"
+
+join:
+  joined: "<gray><player> entrou <dark_gray>(<yellow><players><dark_gray>/<yellow><max><dark_gray>)"
+  left: "<gray><player> saiu <dark_gray>(<yellow><players><dark_gray>/<yellow><max><dark_gray>)"
+  no-room: "<red>Nenhuma sala disponível agora. Tente de novo em instantes."
+  already: "<red>Você já está numa partida."
+  unknown-mode: "<red>Modo desconhecido: <mode>"
+  searching: "<gray>Procurando uma sala de <yellow><mode><gray>..."
+leave:
+  left: "<gray>Você saiu da partida."
+  not-in-game: "<red>Você não está numa partida."
+lobby:
+  connecting: "<gray>Voltando ao lobby <yellow><server><gray>..."
+rejoin:
+  disconnected: "<gray><player> caiu e tem <yellow><seconds>s<gray> para voltar."
+  back: "<green><player> voltou para a partida."
+
+countdown:
+  announce: ["60", "30", "20", "15", "10", "5", "4", "3", "2", "1"]
+  tick: "<yellow>A partida começa em <red><seconds><yellow>s!"
+  cancelled: "<red>Jogadores insuficientes (mínimo <min>). Contagem cancelada."
+
+cages:
+  closed: "<yellow>Todos nas jaulas em volta da <gold>Cornucópia<yellow>! Elas abrem em <red><seconds><yellow>s."
+  opened: "<green><bold>AS JAULAS ABRIRAM! <reset><red>PvP ligado <gray>por <yellow><time><gray> — corra para a Cornucópia ou fuja!"
+
+# Eventos da partida (tempos em config.yml > modes.<modo>.events)
+events:
+  none: "Fim"
+  pvp-off:
+    name: "Fim do PvP"
+    warning: "<yellow>O PvP desliga em <red><time><yellow>."
+    now: "<aqua><bold>PVP DESLIGADO! <reset><gray>Você tem <yellow><time><gray> para minerar, explorar e fabricar equipamento."
+  pvp-on:
+    name: "PvP liberado"
+    warning: "<yellow>O PvP volta em <red><time><yellow>! Prepare-se."
+    now: "<red><bold>PVP LIBERADO! <reset><gray>Agora vale tudo — os itens de quem cair ficam no chão."
+  refill:
+    name: "Reabastecimento"
+    warning: "<yellow>Os baús serão reabastecidos em <red><time><yellow>."
+    now: "<gold><bold>REABASTECIMENTO! <reset><yellow><chests> baús foram reabastecidos (Cornucópia, ruínas e cavernas)."
+  border:
+    name: "Borda fechando"
+    warning: "<yellow>A borda começa a fechar em <red><time><yellow>."
+    now: "<dark_red><bold>A BORDA ESTÁ FECHANDO! <reset><gray>Ela chega a <yellow><radius> blocos <gray>do centro em <yellow><time><gray>."
+  deathmatch:
+    name: "Deathmatch"
+    warning: "<yellow>Deathmatch em <red><time><yellow>!"
+    now: "<dark_red><bold>DEATHMATCH! <reset><gray>Último de pé vence. A arena fecha em <yellow><time><gray>."
+  end:
+    name: "Fim da partida"
+    warning: "<yellow>A partida acaba em <red><time><yellow>."
+    now: "<red>Tempo esgotado!"
+
+deathmatch:
+  early: "<gold>Restam só <red><alive><gold>! <yellow>Deathmatch em <red><time><yellow>."
+  teleport: "<dark_red><bold>DEATHMATCH! <reset><gray><alive> sobreviventes na arena. A luta começa em <yellow><seconds>s<gray>."
+
+# Mortes (<alive> = quantos ainda estão vivos). "-killed" = havia um atacante recente.
+death:
+  killed: "<red>☠ <white><victim> <gray>foi eliminado por <red><killer> <dark_gray>(<alive> restantes)"
+  void: "<red>☠ <white><victim> <gray>caiu no vazio <dark_gray>(<alive> restantes)"
+  void-killed: "<red>☠ <white><victim> <gray>foi jogado no vazio por <red><killer> <dark_gray>(<alive> restantes)"
+  fall: "<red>☠ <white><victim> <gray>caiu de muito alto <dark_gray>(<alive> restantes)"
+  fall-killed: "<red>☠ <white><victim> <gray>foi derrubado por <red><killer> <dark_gray>(<alive> restantes)"
+  fire: "<red>☠ <white><victim> <gray>queimou até virar cinza <dark_gray>(<alive> restantes)"
+  fire-killed: "<red>☠ <white><victim> <gray>queimou fugindo de <red><killer> <dark_gray>(<alive> restantes)"
+  disconnect: "<red>☠ <white><victim> <gray>abandonou a partida <dark_gray>(<alive> restantes)"
+  disconnect-killed: "<red>☠ <white><victim> <gray>abandonou a luta contra <red><killer> <dark_gray>(<alive> restantes)"
+  generic: "<red>☠ <white><victim> <gray>morreu <dark_gray>(<alive> restantes)"
+  generic-killed: "<red>☠ <white><victim> <gray>morreu lutando contra <red><killer> <dark_gray>(<alive> restantes)"
+  timeout: "<gray><player> não voltou a tempo e foi eliminado."
+
+spectator:
+  info: "<gray>Você agora é espectador. <yellow>/br sair <gray>volta ao lobby."
+
+results:
+  draw-name: "Empate"
+  lines:
+    - "<dark_gray><st>                                        "
+    - "<gold><bold>   BATTLE ROYALE <gray>· <yellow><mode>"
+    - ""
+    - "<gray>   Vencedor: <gold><bold><winner></bold> <gray>(<winner_kills> abates)"
+    - "<gray>   Duração: <white><time>"
+    - ""
+    - "<yellow>   1º matador: <white><first>"
+    - "<gray>   2º matador: <white><second>"
+    - "<gray>   3º matador: <white><third>"
+    - ""
+    - "<gray>   Seus abates: <green><kills>"
+    - "<dark_gray><st>                                        "
+
+victory:
+  broadcast: "<gold><bold>👑 <winner> VENCEU O BATTLE ROYALE! <reset><gray>(<kills> abates em <time>)"
+
+titles:
+  countdown: {title: "<yellow><seconds>", subtitle: "<gray>Prepare-se!"}
+  cages: {title: "<gold><seconds>", subtitle: "<gray>As jaulas vão abrir"}
+  start: {title: "<red><bold>LUTEM!", subtitle: "<gray>PvP ligado no banho de sangue"}
+  pvp-off: {title: "<aqua>PvP desligado", subtitle: "<gray>Minere por <yellow><time>"}
+  pvp-on: {title: "<red><bold>PvP LIBERADO", subtitle: "<gray>Agora vale tudo"}
+  refill: {title: "", subtitle: "<gold>Baús reabastecidos"}
+  border: {title: "<dark_red>Borda fechando", subtitle: "<gray>Vá para o centro"}
+  deathmatch-cages: {title: "<dark_red><bold>DEATHMATCH", subtitle: "<gray>A luta começa em <yellow><seconds>s"}
+  deathmatch: {title: "<red><bold>LUTEM!", subtitle: "<gray>Último de pé vence"}
+  death: {title: "<red><bold>ELIMINADO", subtitle: "<gray><place>º lugar"}
+  victory: {title: "<gold><bold>VITÓRIA!", subtitle: "<yellow>Você é o último de pé"}
+  defeat: {title: "<red>Fim de jogo", subtitle: "<gray>Vencedor: <gold><winner>"}
+  draw: {title: "<yellow>Empate", subtitle: "<gray>Ninguém venceu"}
+
+states:
+  waiting: "Aguardando"
+  starting: "Começando"
+  cages: "Jaulas"
+  bloodbath: "Banho de sangue"
+  mining: "Mineração"
+  battle: "Batalha"
+  border: "Borda fechando"
+  deathmatch_cages: "Deathmatch"
+  deathmatch: "Deathmatch"
+  ending: "Fim"
+  resetting: "Reiniciando"
+  pvp-on: "<red>Ligado"
+  pvp-off: "<aqua>Desligado"
+
+bossbar:
+  waiting: "<yellow>Aguardando jogadores <gray>· <white><alive> na sala"
+  cages: "<gold>As jaulas abrem em <white><seconds>s"
+  next: "<white><phase> <dark_gray>· <yellow><event> <gray>em <white><event_time> <dark_gray>· <gray><alive> vivos"
+  ending: "<gold>Partida encerrada"
+
+stats:
+  lines:
+    - "<gold><bold>Battle Royale <gray>· <white><player> <dark_gray>(<scope>)"
+    - "<gray>Partidas: <white><games> <gray>· Vitórias: <green><wins> <gray>· Derrotas: <red><losses>"
+    - "<gray>Abates: <white><kills> <gray>· Mortes: <white><deaths> <gray>· K/D: <yellow><kd>"
+    - "<gray>Maior sequência de abates: <white><best_killstreak>"
+    - "<gray>Vitórias seguidas: <white><winstreak> <gray>(recorde <white><best_winstreak><gray>)"
+    - "<gray>Deathmatches: <white><deathmatches> <gray>· Baús abertos: <white><chests>"
+    - "<gray>Tempo vivo: <white><survival>"
+
+lobby-items:
+  leave:
+    name: "<red>Sair <gray>(clique direito)"
+    lore: ["<gray>Volta ao lobby."]

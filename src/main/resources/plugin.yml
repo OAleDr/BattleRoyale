@@ -1,0 +1,27 @@
+name: BattleRoyale
+version: '${version}'
+main: br.com.laboon.battleroyale.BattleRoyalePlugin
+api-version: '1.21'
+description: Laboon Battle Royale (jaulas, Cornucópia, fases de PvP, borda e deathmatch) em mapas gerados por partida
+author: Laboon
+depend: [Laboon]
+folia-supported: false
+
+commands:
+  battleroyale:
+    description: Battle Royale (entrar, sair, estatísticas e administração)
+    usage: /battleroyale help
+    aliases: [br]
+
+permissions:
+  battleroyale.play:
+    description: Entrar em partidas
+    default: true
+  battleroyale.stats.others:
+    description: Ver estatísticas de outros jogadores
+    default: op
+  battleroyale.admin:
+    description: Administração (salas, iniciar, pular fase, parar, reload)
+    default: op
+    children:
+      battleroyale.stats.others: true

@@ -1,0 +1,103 @@
+package br.com.laboon.battleroyale.config;
+
+import br.com.laboon.battleroyale.item.BalanceLimits;
+import br.com.laboon.battleroyale.loot.RefillPolicy;
+import br.com.laboon.battleroyale.mode.BorderSettings;
+import br.com.laboon.battleroyale.mode.DeathmatchSettings;
+import br.com.laboon.battleroyale.mode.ModeLoader;
+import br.com.laboon.battleroyale.world.WorldSettings;
+import org.bukkit.Difficulty;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * config.yml do Battle Royale (exceto {@code modes}, lido pelo {@code ModeLoader}). Valores inválidos voltam ao padrão
+ * e entram em {@code issues}; nada de tempos ou probabilidades fixos no código.
+ */
+public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot, Cages cages, Rewards rewards,
+                       BalanceLimits balance, BorderSettings border, DeathmatchSettings deathmatch,
+                       WorldSettings world, int scoreboardRefreshTicks) {
+
+    public record Rooms(String serverName, boolean joinOnConnect, String storage, boolean standalone,
+                        int idleTimeoutSeconds, int maxRooms, double maxMemoryUsage, long reservedMemoryMb,
+                        long memoryPerRoomMb, Difficulty difficulty) {}
+
+    /**
+     * @param killCreditSeconds janela para creditar a eliminação ao último atacante (inclusive queda no vazio)
+     * @param voidMargin        blocos abaixo do limite inferior do mapa em que o jogador morre no vazio
+     * @param rejoinSeconds     tempo para reconectar sem ser eliminado (0 = desconectar elimina)
+     * @param dropItemsOnDeath  o inventário de quem morre cai no chão (fora do vazio)
+     */
+    public record Combat(int killCreditSeconds, int voidMargin, int rejoinSeconds, boolean dropItemsOnDeath) {}
+
+    /** @param seed semente do loot ({@code 0} = aleatória por partida; fixa para reproduzir um problema) */
+    public record Loot(long seed, RefillPolicy refillPolicy) {}
+
+    public record Cages(Material material, boolean teamColored) {}
+
+    public record Rewards(long coinsWin, long coinsKill, long coinsParticipation, long xpWin, long xpKill,
+                          long xpParticipation) {}
+
+    public static BrConfig load(ConfigurationSection c, List<String> issues) {
+        ConfigurationSection r = c.getConfigurationSection("rooms");
+        String storage = r == null ? "auto" : r.getString("storage", "auto").trim().toLowerCase(Locale.ROOT);
+        if (!List.of("auto", "slime", "pasta", "folder").contains(storage)) {
+            issues.add("rooms.storage deve ser auto, slime ou pasta (usando auto)");
+            storage = "auto";
+        }
+        double usage = r == null ? 0.8 : r.getDouble("capacity.max-memory-usage", 0.8);
+        if (usage <= 0 || usage > 1) {
+            issues.add("rooms.capacity.max-memory-usage deve estar entre 0 e 1 (usando 0.80)");
+            usage = 0.8;
+        }
+        Rooms rooms = new Rooms(r == null ? "" : r.getString("server-name", "").trim(),
+                r == null || r.getBoolean("join-on-connect", true), storage, r != null && r.getBoolean("standalone", false),
+                r == null ? 60 : Math.max(35, r.getInt("idle-timeout-seconds", 60)),
+                r == null ? 0 : Math.max(0, r.getInt("capacity.max-rooms", 0)), usage,
+                r == null ? 512 : Math.max(0, r.getLong("capacity.reserved-memory-mb", 512)),
+                r == null ? 600 : Math.max(1, r.getLong("capacity.memory-per-room-mb", 600)),
+                difficulty(r == null ? "normal" : r.getString("world.difficulty", "normal"), issues));
+
+        Combat combat = new Combat(Math.max(1, c.getInt("combat.kill-credit-seconds", 15)),
+                Math.max(1, c.getInt("combat.void-margin", 10)), Math.max(0, c.getInt("combat.rejoin-seconds", 0)),
+                c.getBoolean("combat.drop-items-on-death", true));
+
+        RefillPolicy policy;
+        try {
+            policy = RefillPolicy.valueOf(c.getString("loot.refill-policy", "REPLACE").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            issues.add("loot.refill-policy deve ser REPLACE ou EMPTY_SLOTS (usando REPLACE)");
+            policy = RefillPolicy.REPLACE;
+        }
+        Loot loot = new Loot(c.getLong("loot.seed", 0L), policy);
+
+        Material cage = Material.matchMaterial(c.getString("cages.material", "GLASS"));
+        if (cage == null || !cage.isBlock()) {
+            issues.add("cages.material inválido (usando GLASS)");
+            cage = Material.GLASS;
+        }
+        Cages cages = new Cages(cage, c.getBoolean("cages.team-colored", true));
+
+        Rewards rewards = new Rewards(c.getLong("rewards.coins.win", 50), c.getLong("rewards.coins.kill", 10),
+                c.getLong("rewards.coins.participation", 5), c.getLong("rewards.experience.win", 100),
+                c.getLong("rewards.experience.kill", 20), c.getLong("rewards.experience.participation", 10));
+
+        BorderSettings border = ModeLoader.border(c.getConfigurationSection("border"), BorderSettings.DEFAULT);
+        DeathmatchSettings deathmatch = ModeLoader.deathmatch(c.getConfigurationSection("deathmatch"), DeathmatchSettings.DEFAULT);
+
+        return new BrConfig(rooms, c.getString("lobby.server", "auto"), combat, loot, cages, rewards,
+                BalanceLimits.load(c.getConfigurationSection("balance")), border, deathmatch,
+                WorldSettings.load(c.getConfigurationSection("world"), issues),
+                Math.max(5, c.getInt("scoreboard.refresh-ticks", 20)));
+    }
+
+    private static Difficulty difficulty(String raw, List<String> issues) {
+        String v = raw.trim().toUpperCase(Locale.ROOT);
+        for (Difficulty d : Difficulty.values()) if (d.name().equals(v)) return d;
+        issues.add("rooms.world.difficulty deve ser peaceful, easy, normal ou hard (usando normal)");
+        return Difficulty.NORMAL;
+    }
+}

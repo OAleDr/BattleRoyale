@@ -1,0 +1,98 @@
+package br.com.laboon.battleroyale.listener;
+
+import br.com.laboon.battleroyale.game.LobbyItems;
+import br.com.laboon.battleroyale.game.BrGame;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+
+import java.util.Optional;
+
+/**
+ * Espera, jaulas e espectadores: sem baús, sem pegar/largar itens, sem fome; o item da espera tira o jogador da
+ * sala. Conta os baús do mapa abertos por quem está jogando (estatística {@code chests_opened}).
+ */
+public final class InteractionListener implements Listener {
+
+    private final Guard guard;
+    private final java.util.function.Consumer<Player> leave;
+
+    public InteractionListener(Guard guard, java.util.function.Consumer<Player> leave) {
+        this.guard = guard;
+        this.leave = leave;
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteract(PlayerInteractEvent event) {
+        Player p = event.getPlayer();
+        Optional<BrGame> game = guard.game(p);
+        if (game.isEmpty()) return;
+        BrGame g = game.get();
+        Optional<LobbyItems.Action> action = LobbyItems.actionOf(event.getItem());
+        if (action.isPresent()) {
+            event.setCancelled(true);
+            if (event.getAction() == Action.PHYSICAL) return;
+            if (action.get() == LobbyItems.Action.LEAVE) leave.accept(p);
+            return;
+        }
+        if (!guard.playing(g, p)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInteractEntity(PlayerInteractEntityEvent event) {
+        guard.game(event.getPlayer()).filter(g -> !guard.playing(g, event.getPlayer())).ifPresent(g -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onOpen(InventoryOpenEvent event) {
+        if (!(event.getPlayer() instanceof Player p)) return;
+        if (event.getInventory().getType() == InventoryType.PLAYER || event.getInventory().getType() == InventoryType.CRAFTING) return;
+        guard.game(p).ifPresent(g -> {
+            if (!guard.playing(g, p)) {
+                event.setCancelled(true);
+                return;
+            }
+            org.bukkit.Location at = event.getInventory().getLocation();
+            if (at != null && g.chests().map(c -> c.isMapChest(at.getBlock())).orElse(false)) g.openedChest(p.getUniqueId());
+        });
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player p)) return;
+        guard.game(p).filter(g -> g.phase().lobby() || !guard.playing(g, p)).ifPresent(g -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent event) {
+        guard.game(event.getPlayer()).filter(g -> !guard.playing(g, event.getPlayer())).ifPresent(g -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player p)) return;
+        guard.game(p).filter(g -> !guard.playing(g, p)).ifPresent(g -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSwap(PlayerSwapHandItemsEvent event) {
+        guard.game(event.getPlayer()).filter(g -> g.phase().lobby()).ifPresent(g -> event.setCancelled(true));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHunger(FoodLevelChangeEvent event) {
+        if (!(event.getEntity() instanceof Player p)) return;
+        guard.game(p).filter(g -> !guard.playing(g, p)).ifPresent(g -> event.setCancelled(true));
+    }
+}

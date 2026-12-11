@@ -1,0 +1,185 @@
+# Laboon Battle Royale
+# Cada sala gera um mundo novo (biomas vanilla, cavernas com minérios, ruínas, Cornucópia no centro e a arena do
+# deathmatch) e apaga o mundo quando a partida termina.
+#
+# Ordem da partida (tempos contados a partir da abertura das jaulas, em "events"):
+#   jaulas em círculo em volta da Cornucópia -> contagem -> jaulas abrem
+#   0:00  banho de sangue (PvP ligado)
+#   2:00  pvp-off: mineração, sem PvP
+#   12:00 pvp-on: PvP de volta (+ refill dos baús)
+#   15:00 border: a borda do mundo começa a fechar
+#   22:00 deathmatch: sobreviventes vão para a arena (ou antes, quando restarem "deathmatch.players")
+#   o deathmatch dura "deathmatch.duration"; se ninguém vencer até lá, ganha quem tiver mais abates/vida
+
+# ---------------------------------------------------------------- modos
+modes:
+  solo:
+    enabled: true
+    display-name: "Solo"
+    min-players: 4
+    max-players: 24
+    teams: {size: 1}
+    countdown: 60               # contagem quando atinge o mínimo
+    full-countdown: 15          # contagem quando a sala enche
+    cage-time: 10               # segundos dentro das jaulas antes de abrir
+    ending-time: 12
+    loot-table: normal
+    stats-mode: solo
+    warm-rooms: 1               # salas já geradas esperando jogadores (gerar o mundo leva alguns segundos)
+    max-rooms: 0
+    events:
+      pvp-off: 120
+      pvp-on: 720
+      refill: 720
+      border: 900
+      deathmatch: 1320
+      end: 1500
+      warnings: [60, 30, 10, 5]
+  duplas:
+    enabled: false              # ligue quando quiser o modo em duplas
+    display-name: "Duplas"
+    min-players: 4
+    max-players: 24
+    teams: {size: 2}
+    countdown: 60
+    full-countdown: 15
+    cage-time: 10
+    ending-time: 12
+    loot-table: normal
+    stats-mode: doubles
+    warm-rooms: 0
+    max-rooms: 0
+    events:
+      pvp-off: 120
+      pvp-on: 720
+      refill: 720
+      border: 900
+      deathmatch: 1320
+      end: 1500
+      warnings: [60, 30, 10, 5]
+
+# ---------------------------------------------------------------- borda (fase 4)
+border:
+  shrink-seconds: 420           # tempo para a borda ir do tamanho do mapa até o raio final
+  final-radius: 25
+  damage: 1.0                   # dano por segundo por bloco fora da borda
+  buffer: 1.0
+  warning-distance: 12
+
+# ---------------------------------------------------------------- deathmatch (fase final)
+deathmatch:
+  players: 4                    # com tantos vivos (ou menos), o deathmatch é antecipado
+  warning: 30                   # aviso antes do teleporte antecipado
+  freeze-seconds: 10            # presos nas jaulas da arena antes da luta
+  shrink-seconds: 120           # a borda da arena fecha durante a luta
+  final-radius: 4
+  duration: 180                 # limite da luta; depois disso a partida acaba
+
+# ---------------------------------------------------------------- mundo gerado
+world:
+  folder-prefix: br_
+  border-radius: 160            # metade do lado do mapa jogável (160 = 320x320 blocos)
+  pregen-margin: 32             # chunks gerados além da borda (vista bonita na beirada)
+  center-search: 40             # pontos testados para achar um centro fora de oceano/rio
+  flat-radius: 22               # área aplainada em volta da Cornucópia
+  cage-radius: 15               # raio mínimo do círculo de jaulas
+  cornucopia-chests: 12
+  surface-ruins: 16             # casas, torres e altares com baús espalhados pelo mapa
+  cave-ruins: 10                # acampamentos com baú dentro das cavernas
+  deathmatch:
+    radius: 18
+    distance: 220               # distância da arena até a borda do mapa
+  extra-ores:                   # minérios a mais nas cavernas (além dos vanilla)
+    enabled: true
+    coal: {per-chunk: 6, size: 8, chance: 1.0}
+    iron: {per-chunk: 6, size: 6, chance: 1.0}
+    gold: {per-chunk: 2, size: 5, chance: 0.8}
+    lapis: {per-chunk: 1, size: 5, chance: 0.5}
+    diamond: {per-chunk: 1, size: 3, chance: 0.25}
+
+# ---------------------------------------------------------------- combate
+combat:
+  kill-credit-seconds: 10       # janela do crédito de eliminação (queda, lava, borda)
+  void-margin: 10               # blocos abaixo do fundo do mundo em que se morre no vazio
+  rejoin-seconds: 60            # tempo para voltar à partida depois de cair (0 = desconectar elimina)
+  drop-items-on-death: true     # os itens de quem morre ficam no chão para serem saqueados
+
+# ---------------------------------------------------------------- loot
+loot:
+  seed: 0                       # 0 = aleatória por partida; fixe para reproduzir um problema
+  refill-policy: REPLACE        # REPLACE ou EMPTY_SLOTS
+
+cages:
+  material: GLASS
+  team-colored: true            # duplas: vidro na cor da dupla
+
+# ---------------------------------------------------------------- limites de equilíbrio do loot
+balance:
+  default-max-enchant-level: 2
+  max-enchant-level:
+    sharpness: 2
+    protection: 2
+    power: 2
+    unbreaking: 3
+    feather_falling: 3
+    projectile_protection: 2
+    knockback: 1
+    efficiency: 3
+    fire_aspect: 1
+  max-potion-amplifier:
+    speed: 1
+    regeneration: 1
+    instant_health: 1
+    strength: 0
+
+# ---------------------------------------------------------------- recompensas (coins e XP da rede)
+rewards:
+  coins:
+    win: 80
+    kill: 10
+    participation: 5
+  experience:
+    win: 150
+    kill: 20
+    participation: 15
+
+scoreboard:
+  refresh-ticks: 20
+
+lobby:
+  server: auto                  # lobby da rede ao sair (auto = o com menos jogadores; vazio = fica aqui)
+
+lobby-items:
+  leave: {material: RED_BED, slot: 8}
+
+# ---------------------------------------------------------------- catálogo da rede (menu de jogos do lobby)
+catalog:
+  enabled: true
+  display-name: "Battle Royale"
+  color: "<gold>"
+  icon: GOLDEN_SWORD
+  description:
+    - "Saia da jaula, saqueie a Cornucópia,"
+    - "minere e seja o último de pé."
+  ranking-game: battle_royale
+  modes: {}
+
+# ---------------------------------------------------------------- salas
+rooms:
+  server-name: ""
+  join-on-connect: true
+  standalone: false             # true = sem a rede do Laboon (desenvolvimento)
+  idle-timeout-seconds: 60
+  capacity:
+    max-rooms: 0
+    max-memory-usage: 0.80
+    reserved-memory-mb: 512
+    memory-per-room-mb: 600     # cada sala tem um mundo próprio
+  world:
+    difficulty: normal
+
+# Ilha de espera flutuante acima da Cornucópia: some quando as jaulas são montadas.
+waiting-island:
+  enabled: true
+  file: ilha-espera.schem
+  remove-ticks: 30

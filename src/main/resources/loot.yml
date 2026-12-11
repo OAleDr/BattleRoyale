@@ -1,0 +1,140 @@
+# Tabelas de loot. Nome: <prefixo>-<categoria>-<fase>; o prefixo vem do modo (loot-table: normal),
+# categoria field|middle (field = baús das ruínas e das cavernas; middle = Cornucópia), fase initial|refill.
+#
+# Equilíbrio no estilo do Hunger Games clássico: a Cornucópia tem o melhor equipamento (ferro, arco, maçã dourada),
+# mas quem corre para lá entra no banho de sangue. Os baús do mapa dão o básico e materiais para fabricar; o resto
+# vem da mineração (a fase sem PvP existe para isso).
+#
+# Tabela:  rolls {min,max} itens por baú · max-special-per-chest · guarantee-weapon · min-blocks
+#          global-limits {CHAVE: teto por partida}
+# Item:    material · min/max · weight (peso) · chance (0..1) · group (WEAPON ARMOR BLOCKS FOOD PROJECTILE POTION
+#          UTILITY SPECIAL) · rarity · enchants · potion · chests [FIELD|MIDDLE] (exclusivo) · limit-key
+# Encantamentos e poções acima de "balance" (config.yml) são reduzidos ao carregar.
+
+tables:
+  # ============================================================ Cornucópia
+  normal-middle-initial:
+    rolls: {min: 4, max: 7}
+    max-special-per-chest: 1
+    global-limits: {GOLDEN_APPLE: 6, ENDER_PEARL: 2, DIAMOND_SWORD: 1, DIAMOND_CHESTPLATE: 1}
+    items:
+      - {material: STONE_SWORD, weight: 18, group: WEAPON}
+      - {material: IRON_SWORD, weight: 10, group: WEAPON, rarity: RARE}
+      - {material: IRON_AXE, weight: 6, group: WEAPON}
+      - {material: DIAMOND_SWORD, weight: 1, chance: 0.5, group: WEAPON, rarity: LEGENDARY, chests: [MIDDLE]}
+      - {material: BOW, weight: 8, group: UTILITY}
+      - {material: ARROW, min: 6, max: 14, weight: 10, group: PROJECTILE}
+      - {material: CHAINMAIL_HELMET, weight: 6, group: ARMOR}
+      - {material: CHAINMAIL_CHESTPLATE, weight: 6, group: ARMOR}
+      - {material: CHAINMAIL_LEGGINGS, weight: 6, group: ARMOR}
+      - {material: CHAINMAIL_BOOTS, weight: 6, group: ARMOR}
+      - {material: IRON_HELMET, weight: 4, group: ARMOR, rarity: RARE}
+      - {material: IRON_CHESTPLATE, weight: 3, group: ARMOR, rarity: RARE}
+      - {material: IRON_LEGGINGS, weight: 3, group: ARMOR, rarity: RARE}
+      - {material: IRON_BOOTS, weight: 4, group: ARMOR, rarity: RARE}
+      - {material: DIAMOND_CHESTPLATE, weight: 1, chance: 0.4, group: ARMOR, rarity: LEGENDARY, chests: [MIDDLE]}
+      - {material: GOLDEN_APPLE, weight: 4, group: FOOD, rarity: RARE}
+      - {material: COOKED_BEEF, min: 3, max: 6, weight: 10, group: FOOD}
+      - {material: BREAD, min: 3, max: 6, weight: 8, group: FOOD}
+      - {material: IRON_INGOT, min: 2, max: 5, weight: 8, group: UTILITY}
+      - {material: DIAMOND, weight: 2, group: UTILITY, rarity: RARE}
+      - {material: IRON_PICKAXE, weight: 4, group: UTILITY}
+      - {material: FLINT_AND_STEEL, weight: 3, group: UTILITY}
+      - {material: WATER_BUCKET, weight: 3, group: UTILITY}
+      - {material: ENDER_PEARL, weight: 1, chance: 0.5, group: SPECIAL, rarity: LEGENDARY, chests: [MIDDLE]}
+      - {material: POTION, weight: 2, group: POTION, potion: {effect: speed, amplifier: 0, duration: 900}}
+      - {material: POTION, weight: 2, group: POTION, potion: {effect: regeneration, amplifier: 0, duration: 400}}
+      - {material: SPLASH_POTION, weight: 2, group: POTION, potion: {effect: instant_health, amplifier: 0, duration: 1}}
+      - {material: EXPERIENCE_BOTTLE, min: 2, max: 5, weight: 3, group: UTILITY}
+
+  normal-middle-refill:
+    rolls: {min: 3, max: 6}
+    max-special-per-chest: 1
+    global-limits: {GOLDEN_APPLE: 4, ENDER_PEARL: 2, DIAMOND_SWORD: 1}
+    items:
+      - {material: IRON_SWORD, weight: 8, group: WEAPON}
+      - {material: DIAMOND_SWORD, weight: 1, chance: 0.4, group: WEAPON, rarity: LEGENDARY, chests: [MIDDLE]}
+      - {material: BOW, weight: 6, group: UTILITY, enchants: {power: 1}}
+      - {material: ARROW, min: 8, max: 16, weight: 10, group: PROJECTILE}
+      - {material: IRON_HELMET, weight: 4, group: ARMOR}
+      - {material: IRON_CHESTPLATE, weight: 3, group: ARMOR}
+      - {material: IRON_LEGGINGS, weight: 3, group: ARMOR}
+      - {material: IRON_BOOTS, weight: 4, group: ARMOR}
+      - {material: DIAMOND_HELMET, weight: 1, chance: 0.5, group: ARMOR, rarity: RARE}
+      - {material: DIAMOND_BOOTS, weight: 1, chance: 0.5, group: ARMOR, rarity: RARE}
+      - {material: GOLDEN_APPLE, weight: 5, group: FOOD, rarity: RARE}
+      - {material: COOKED_BEEF, min: 3, max: 6, weight: 8, group: FOOD}
+      - {material: DIAMOND, min: 1, max: 2, weight: 3, group: UTILITY, rarity: RARE}
+      - {material: ENCHANTED_BOOK, weight: 2, group: UTILITY, enchants: {sharpness: 1}, rarity: RARE}
+      - {material: ENCHANTED_BOOK, weight: 2, group: UTILITY, enchants: {protection: 1}, rarity: RARE}
+      - {material: LAPIS_LAZULI, min: 3, max: 8, weight: 4, group: UTILITY}
+      - {material: EXPERIENCE_BOTTLE, min: 3, max: 6, weight: 4, group: UTILITY}
+      - {material: ENDER_PEARL, weight: 1, chance: 0.5, group: SPECIAL, rarity: LEGENDARY, chests: [MIDDLE]}
+      - {material: SPLASH_POTION, weight: 3, group: POTION, potion: {effect: instant_health, amplifier: 0, duration: 1}}
+      - {material: POTION, weight: 2, group: POTION, potion: {effect: strength, amplifier: 0, duration: 600}}
+
+  # ============================================================ baús do mapa (ruínas e cavernas)
+  normal-field-initial:
+    rolls: {min: 3, max: 6}
+    guarantee-weapon: true
+    max-special-per-chest: 0
+    global-limits: {GOLDEN_APPLE: 4}
+    items:
+      - {material: WOODEN_SWORD, weight: 14, group: WEAPON}
+      - {material: STONE_SWORD, weight: 10, group: WEAPON}
+      - {material: STONE_AXE, weight: 8, group: WEAPON}
+      - {material: IRON_SWORD, weight: 2, group: WEAPON, rarity: RARE}
+      - {material: LEATHER_HELMET, weight: 8, group: ARMOR}
+      - {material: LEATHER_CHESTPLATE, weight: 8, group: ARMOR}
+      - {material: LEATHER_LEGGINGS, weight: 8, group: ARMOR}
+      - {material: LEATHER_BOOTS, weight: 8, group: ARMOR}
+      - {material: GOLDEN_HELMET, weight: 4, group: ARMOR}
+      - {material: GOLDEN_CHESTPLATE, weight: 3, group: ARMOR}
+      - {material: CHAINMAIL_BOOTS, weight: 3, group: ARMOR}
+      - {material: IRON_HELMET, weight: 1, group: ARMOR, rarity: RARE}
+      - {material: STONE_PICKAXE, weight: 10, group: UTILITY}
+      - {material: IRON_PICKAXE, weight: 2, group: UTILITY, rarity: RARE}
+      - {material: BOW, weight: 3, group: UTILITY}
+      - {material: ARROW, min: 3, max: 8, weight: 6, group: PROJECTILE}
+      - {material: FISHING_ROD, weight: 4, group: UTILITY}
+      - {material: STICK, min: 2, max: 6, weight: 10, group: UTILITY}
+      - {material: FEATHER, min: 2, max: 6, weight: 6, group: UTILITY}
+      - {material: FLINT, min: 2, max: 5, weight: 6, group: UTILITY}
+      - {material: STRING, min: 2, max: 4, weight: 5, group: UTILITY}
+      - {material: IRON_INGOT, min: 1, max: 3, weight: 6, group: UTILITY}
+      - {material: GOLD_INGOT, min: 1, max: 4, weight: 5, group: UTILITY}
+      - {material: COAL, min: 2, max: 6, weight: 6, group: UTILITY}
+      - {material: OAK_PLANKS, min: 8, max: 24, weight: 6, group: BLOCKS}
+      - {material: TORCH, min: 4, max: 12, weight: 5, group: UTILITY}
+      - {material: APPLE, min: 1, max: 4, weight: 8, group: FOOD}
+      - {material: BREAD, min: 1, max: 4, weight: 8, group: FOOD}
+      - {material: COOKED_PORKCHOP, min: 1, max: 3, weight: 6, group: FOOD}
+      - {material: BEEF, min: 2, max: 5, weight: 5, group: FOOD}
+      - {material: MUSHROOM_STEW, weight: 3, group: FOOD}
+      - {material: GOLDEN_APPLE, weight: 1, chance: 0.5, group: FOOD, rarity: RARE}
+      - {material: WATER_BUCKET, weight: 2, group: UTILITY}
+      - {material: CRAFTING_TABLE, weight: 3, group: UTILITY}
+
+  normal-field-refill:
+    rolls: {min: 3, max: 5}
+    max-special-per-chest: 0
+    global-limits: {GOLDEN_APPLE: 4}
+    items:
+      - {material: STONE_SWORD, weight: 8, group: WEAPON}
+      - {material: IRON_SWORD, weight: 3, group: WEAPON, rarity: RARE}
+      - {material: CHAINMAIL_HELMET, weight: 4, group: ARMOR}
+      - {material: CHAINMAIL_CHESTPLATE, weight: 3, group: ARMOR}
+      - {material: CHAINMAIL_LEGGINGS, weight: 3, group: ARMOR}
+      - {material: IRON_BOOTS, weight: 2, group: ARMOR, rarity: RARE}
+      - {material: ARROW, min: 4, max: 10, weight: 8, group: PROJECTILE}
+      - {material: IRON_INGOT, min: 2, max: 4, weight: 8, group: UTILITY}
+      - {material: DIAMOND, weight: 2, group: UTILITY, rarity: RARE}
+      - {material: STICK, min: 2, max: 6, weight: 6, group: UTILITY}
+      - {material: FEATHER, min: 2, max: 6, weight: 5, group: UTILITY}
+      - {material: FLINT, min: 2, max: 5, weight: 5, group: UTILITY}
+      - {material: EXPERIENCE_BOTTLE, min: 1, max: 4, weight: 4, group: UTILITY}
+      - {material: COOKED_BEEF, min: 2, max: 5, weight: 8, group: FOOD}
+      - {material: BREAD, min: 2, max: 5, weight: 6, group: FOOD}
+      - {material: GOLDEN_APPLE, weight: 2, chance: 0.6, group: FOOD, rarity: RARE}
+      - {material: SPLASH_POTION, weight: 2, group: POTION, potion: {effect: instant_health, amplifier: 0, duration: 1}}
+      - {material: LAVA_BUCKET, weight: 2, group: UTILITY}
