@@ -4,7 +4,8 @@ import br.com.laboon.battleroyale.game.BrGame;
 import br.com.laboon.battleroyale.game.BrParticipant;
 import br.com.laboon.battleroyale.game.BrPhase;
 import br.com.laboon.battleroyale.special.Legendary;
-import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.GearCosmetics;
+import br.com.laboon.battleroyale.special.Gliders;
 import br.com.laboon.battleroyale.special.PlayerTracker;
 import br.com.laboon.battleroyale.special.SpecialItems;
 import br.com.laboon.game.player.PlayerState;
@@ -14,6 +15,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
@@ -24,7 +26,7 @@ import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Quem morre no primeiro PvP volta de paraquedas, só com a bússola e o livro de receitas. */
+/** Quem morre no primeiro PvP volta de glider, só com a bússola e o livro de receitas. */
 class RespawnIT extends BattleRoyaleTestBase {
 
     @Override
@@ -38,7 +40,7 @@ class RespawnIT extends BattleRoyaleTestBase {
     }
 
     @Test
-    void deathInBloodbathRespawnsWithParachute() {
+    void deathInBloodbathRespawnsWithGlider() {
         BrGame g = openRoom("solo");
         PlayerMock[] p = join(g, 3, "Para");
         startAndOpen(g);
@@ -66,14 +68,23 @@ class RespawnIT extends BattleRoyaleTestBase {
 
         int ground = p[1].getWorld().getHighestBlockYAt(p[1].getLocation());
         assertTrue(p[1].getLocation().getY() > ground + 20, "cai do céu: y=" + p[1].getLocation().getY() + " chão=" + ground);
-        assertTrue(Parachutes.get().orElseThrow().active(p[1].getUniqueId()), "paraquedas aberto");
-        assertFalse(p[1].getPassengers().isEmpty(), "modelo do paraquedas preso ao jogador");
+        assertTrue(Gliders.get().orElseThrow().active(p[1].getUniqueId()), "glider aberto");
+        assertFalse(p[1].getPassengers().isEmpty(), "modelo do glider preso ao jogador");
+        assertTrue(p[1].getPassengers().getFirst() instanceof ItemDisplay, "o glider é um item display");
+        // o MockBukkit não guarda o item_model; o modelo usado sem o Laboon é o glider grátis
+        assertEquals(GearCosmetics.DEFAULT_GLIDER, GearCosmetics.glider(p[1],
+                net.kyori.adventure.key.Key.key(GearCosmetics.DEFAULT_GLIDER)).asString());
+        // plana para onde olha
+        p[1].setRotation(-90, 0); // leste (+x); com o glider montado, o teleporte não vale
+        server.getScheduler().performTicks(2);
+        assertTrue(p[1].getVelocity().getX() > 0.2, "plana para a frente: " + p[1].getVelocity());
+        assertEquals(0, p[1].getVelocity().getZ(), 0.05);
 
         // segunda morte no banho de sangue: o limite (max: 1) já foi usado
         p[1].simulateDamage(100, p[0]);
         assertEquals(PlayerState.SPECTATING, victim.laboon().getState(), "eliminado (vira espectador)");
         assertTrue(victim.died());
-        assertFalse(Parachutes.get().orElseThrow().active(p[1].getUniqueId()), "paraquedas some ao ser eliminado");
+        assertFalse(Gliders.get().orElseThrow().active(p[1].getUniqueId()), "glider some ao ser eliminado");
     }
 
     @Test

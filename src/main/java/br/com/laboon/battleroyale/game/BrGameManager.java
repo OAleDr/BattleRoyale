@@ -83,7 +83,7 @@ public final class BrGameManager implements AutoCloseable {
                 arena -> new BrGameMode(BrGameMode.settings(mode, mapOf.apply(arena).orElse(null),
                         services.config().get().combat().rejoinSeconds(), services.config().get().combat().killCreditSeconds()),
                         services.config().get().combat().rejoinSeconds() > 0)
-                        // no banho de sangue quem morre volta de paraquedas (o BrGame decide)
+                        // no banho de sangue quem morre volta de glider (o BrGame decide)
                         .respawnWhen((match, player) -> game(match).map(g -> g.canRespawn(player.getUniqueId())).orElse(false)));
     }
 

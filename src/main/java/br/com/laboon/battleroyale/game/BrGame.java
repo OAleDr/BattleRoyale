@@ -32,7 +32,8 @@ import br.com.laboon.battleroyale.util.Text;
 import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
-import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.GearCosmetics;
+import br.com.laboon.battleroyale.special.Gliders;
 import br.com.laboon.battleroyale.special.Legendary;
 import br.com.laboon.battleroyale.special.SpecialItems;
 import br.com.laboon.game.death.DeathOutcome;
@@ -282,7 +283,7 @@ public final class BrGame {
         placed.add(block.getBlockKey());
     }
 
-    private Messages messages() {
+    public Messages messages() {
         return services.messages().get();
     }
 
@@ -497,7 +498,7 @@ public final class BrGame {
             Location at = new Location(world, spawn.get().x(), spawn.get().y(), spawn.get().z(), spawn.get().yaw(), 0);
             PlayerSnapshot.reset(pl);
             pl.setGameMode(GameMode.SURVIVAL);
-            pl.teleport(cages.build(p.id(), at, cageColor(p)));
+            pl.teleport(cages.build(p.id(), at, cageColor(p), GearCosmetics.cage(pl, cages.defaultModel())));
         }
         refreshTeams();
         removeWaitingIsland();
@@ -764,7 +765,7 @@ public final class BrGame {
             if (pl == null) continue;
             Location at = new Location(w, spot.x(), spot.y(), spot.z(), spot.yaw(), 0);
             pl.setFallDistance(0);
-            pl.teleport(cages.build(p.id(), at, config.cages().deathmatchColor()));
+            pl.teleport(cages.build(p.id(), at, config.cages().deathmatchColor(), GearCosmetics.cage(pl, cages.defaultModel())));
         }
         for (Player p : online()) {
             if (alive.stream().noneMatch(a -> a.id().equals(p.getUniqueId())) || BrSpectators.isSpectator(p)) {
@@ -847,7 +848,7 @@ public final class BrGame {
         DeathContext c = event.context();
         BrParticipant victim = participants.get(c.victim().getUniqueId());
         if (victim == null) return;
-        Parachutes.get().ifPresent(ps -> ps.remove(victim.id(), false)); // morreu ainda no ar
+        Gliders.get().ifPresent(ps -> ps.remove(victim.id(), false)); // morreu ainda no ar
         BrParticipant killer = c.killer() == null || c.killer().getUniqueId().equals(victim.id()) ? null
                 : participants.get(c.killer().getUniqueId());
         if (killer != null) {
@@ -902,10 +903,10 @@ public final class BrGame {
         if (xp > 0) vp.getWorld().spawn(at, org.bukkit.entity.ExperienceOrb.class, orb -> orb.setExperience(xp));
     }
 
-    // ------------------------------------------------------------------ renascer de paraquedas (1º PvP)
+    // ------------------------------------------------------------------ renascer de glider (1º PvP)
 
     /**
-     * Quem morre no banho de sangue (do abrir das jaulas até o PvP desligar) volta ao jogo caindo de paraquedas,
+     * Quem morre no banho de sangue (do abrir das jaulas até o PvP desligar) volta ao jogo caindo de glider,
      * sem os itens: só a bússola de minérios e o livro de receitas dos lendários.
      */
     public boolean canRespawn(UUID id) {
@@ -930,7 +931,7 @@ public final class BrGame {
         messages().title(vp, "respawn.screen", 0, 40, 10, "killer", killer == null ? "" : killer.name());
     }
 
-    /** O Laboon-Game devolveu o jogador à partida (estado "jogando"): cai do céu com o paraquedas. */
+    /** O Laboon-Game devolveu o jogador à partida (estado "jogando"): cai do céu com o glideras. */
     void onRespawn(UUID id) {
         BrParticipant p = participants.get(id);
         Player pl = Bukkit.getPlayer(id);
@@ -945,7 +946,8 @@ public final class BrGame {
         pl.getInventory().setHelmet(SpecialItems.helmet(messages()));
         SpecialItems.discover(pl);
         Color color = mode.teams() && p.team() != null ? cageColor(p) : null;
-        Parachutes.get().ifPresent(ps -> ps.deploy(pl, config.respawn().model(), color));
+        net.kyori.adventure.key.Key glider = GearCosmetics.glider(pl, net.kyori.adventure.key.Key.key(config.respawn().model()));
+        Gliders.get().ifPresent(ps -> ps.deploy(pl, glider, color));
         messages().send(pl, "respawn.info");
         refreshBoards();
     }
@@ -1079,7 +1081,7 @@ public final class BrGame {
             boards.remove(p.id());
             services.index().unbind(p.id(), this);
             Player pl = Bukkit.getPlayer(p.id());
-            Parachutes.get().ifPresent(ps -> ps.remove(p.id(), false));
+            Gliders.get().ifPresent(ps -> ps.remove(p.id(), false));
             if (pl != null) {
                 pl.hideBossBar(bar);
                 minimap(m -> m.hide(pl));

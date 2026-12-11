@@ -164,16 +164,20 @@ stats:
     - "<gray>Tempo vivo: <white><survival>"
 
 lobby-items:
+  cosmetics:
+    name: "<light_purple><bold>Cosméticos <gray>(Clique)"
+    lore: ["<gray>Escolha sua <white>jaula</white> e seu", "<white>glider</white> para a partida."]
+    unavailable: "<red>Os cosméticos não estão disponíveis agora."
   leave:
     name: "<red>Sair <gray>(clique direito)"
     lore: ["<gray>Volta ao lobby."]
 
-# ---------------------------------------------------------------- renascer de paraquedas (1º PvP)
+# ---------------------------------------------------------------- renascer de glider (1º PvP)
 respawn:
-  broadcast: "<gray><victim> <dark_gray>caiu e <yellow>volta de paraquedas<dark_gray>!"
-  broadcast-killed: "<gray><victim> <dark_gray>foi abatido por <red><killer><dark_gray> e <yellow>volta de paraquedas<dark_gray>!"
-  screen: {title: "<yellow><bold>DE VOLTA!", subtitle: "<gray>Você renasce de paraquedas, sem itens"}
-  info: "<gold>✈ <yellow>Você voltou de paraquedas! <gray>Use a <red>bússola</red> para achar o inimigo mais próximo e o <gold>livro</gold> para ver as receitas dos lendários."
+  broadcast: "<gray><victim> <dark_gray>caiu e <yellow>volta de glider<dark_gray>!"
+  broadcast-killed: "<gray><victim> <dark_gray>foi abatido por <red><killer><dark_gray> e <yellow>volta de glider<dark_gray>!"
+  screen: {title: "<yellow><bold>DE VOLTA!", subtitle: "<gray>Você renasce de glider, sem itens"}
+  info: "<gold>✈ <yellow>Você voltou de glider! <gray>Olhe para onde quer planar. <gray>Use a <red>bússola</red> para achar o inimigo mais próximo e o <gold>livro</gold> para ver as receitas dos lendários."
 
 # ---------------------------------------------------------------- itens lendários
 legendary:

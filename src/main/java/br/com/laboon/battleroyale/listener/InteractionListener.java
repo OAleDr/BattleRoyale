@@ -1,6 +1,7 @@
 package br.com.laboon.battleroyale.listener;
 
 import br.com.laboon.battleroyale.game.LobbyItems;
+import br.com.laboon.battleroyale.special.GearCosmetics;
 import br.com.laboon.battleroyale.game.BrGame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -44,6 +45,9 @@ public final class InteractionListener implements Listener {
             event.setCancelled(true);
             if (event.getAction() == Action.PHYSICAL) return;
             if (action.get() == LobbyItems.Action.LEAVE) leave.accept(p);
+            if (action.get() == LobbyItems.Action.COSMETICS && !GearCosmetics.openMenu(p)) {
+                g.messages().send(p, "lobby-items.cosmetics.unavailable");
+            }
             return;
         }
         if (!guard.playing(g, p)) event.setCancelled(true);

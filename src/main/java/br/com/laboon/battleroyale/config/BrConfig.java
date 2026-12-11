@@ -1,5 +1,6 @@
 package br.com.laboon.battleroyale.config;
 
+import br.com.laboon.battleroyale.special.GearCosmetics;
 import br.com.laboon.battleroyale.item.BalanceLimits;
 import br.com.laboon.battleroyale.loot.RefillPolicy;
 import br.com.laboon.battleroyale.mode.BorderSettings;
@@ -46,12 +47,12 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
     public record Cages(String model, Color color, Color deathmatchColor, boolean teamColored) {}
 
     /**
-     * Quem morre no primeiro PvP (banho de sangue) renasce no ar, de paraquedas, só com a bússola rastreadora e o
+     * Quem morre no primeiro PvP (banho de sangue) renasce no ar, de glider, só com a bússola rastreadora e o
      * livro de receitas.
      *
      * @param max    renascimentos por jogador na fase ({@code 0} = sem limite)
      * @param height blocos acima do chão onde o jogador reaparece
-     * @param model  modelo do paraquedas no resource pack
+     * @param model  modelo do glider sem o Laboon (com ele, vale o glider escolhido nos cosméticos)
      */
     public record Respawn(boolean enabled, int max, int height, String model) {}
 
@@ -106,19 +107,22 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
         }
         Loot loot = new Loot(c.getLong("loot.seed", 0L), policy);
 
-        String cageModel = c.getString("cages.model", "battleroyale:cage").trim().toLowerCase(Locale.ROOT);
+        // o modelo do config só vale sem o Laboon: com ele, cada jogador usa a jaula escolhida nos cosméticos
+        String cageModel = c.getString("cages.model", GearCosmetics.DEFAULT_CAGE).trim().toLowerCase(Locale.ROOT);
+        if (cageModel.equals("battleroyale:cage")) cageModel = GearCosmetics.DEFAULT_CAGE; // modelo antigo, removido
         if (!cageModel.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
-            issues.add("cages.model inválido (usando battleroyale:cage)");
-            cageModel = "battleroyale:cage";
+            issues.add("cages.model inválido (usando " + GearCosmetics.DEFAULT_CAGE + ")");
+            cageModel = GearCosmetics.DEFAULT_CAGE;
         }
         Cages cages = new Cages(cageModel, color(c.getString("cages.color", "#22D3EE"), "cages.color", 0x22D3EE, issues),
                 color(c.getString("cages.deathmatch-color", "#EF4444"), "cages.deathmatch-color", 0xEF4444, issues),
                 c.getBoolean("cages.team-colored", true));
 
-        String chute = c.getString("respawn.parachute-model", "battleroyale:parachute").trim().toLowerCase(Locale.ROOT);
+        // idem: com o Laboon, cada jogador usa o glider escolhido nos cosméticos
+        String chute = c.getString("respawn.glider-model", GearCosmetics.DEFAULT_GLIDER).trim().toLowerCase(Locale.ROOT);
         if (!chute.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
-            issues.add("respawn.parachute-model inválido (usando battleroyale:parachute)");
-            chute = "battleroyale:parachute";
+            issues.add("respawn.glider-model inválido (usando " + GearCosmetics.DEFAULT_GLIDER + ")");
+            chute = GearCosmetics.DEFAULT_GLIDER;
         }
         Respawn respawn = new Respawn(c.getBoolean("respawn.enabled", true), Math.max(0, c.getInt("respawn.max", 0)),
                 Math.max(10, Math.min(200, c.getInt("respawn.height", 70))), chute);

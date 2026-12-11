@@ -3,6 +3,7 @@ package br.com.laboon.battleroyale.game;
 import br.com.laboon.battleroyale.config.Messages;
 import br.com.laboon.battleroyale.util.Keys;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -10,10 +11,16 @@ import org.bukkit.inventory.ItemStack;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Itens da espera: seletor de kit, perks e sair (slots e materiais no config.yml). */
+/**
+ * Itens da espera: cosméticos (jaula e glider, o mesmo baú do lobby) e sair (slots e materiais no config.yml).
+ * Somem quando o jogador vai para a jaula.
+ */
 public final class LobbyItems {
 
-    public enum Action { LEAVE }
+    public enum Action { COSMETICS, LEAVE }
+
+    /** Ícone do baú de cosméticos (a mesma arte da hotbar do lobby). */
+    static final NamespacedKey COSMETICS_MODEL = new NamespacedKey("battleroyale", "cosmetics");
 
     private record Entry(Action action, int slot, Material material) {}
 
@@ -21,6 +28,7 @@ public final class LobbyItems {
 
     public LobbyItems(ConfigurationSection s) {
         entries = new Entry[]{
+                entry(s, Action.COSMETICS, 4, Material.CHEST),
                 entry(s, Action.LEAVE, 8, Material.RED_BED)};
     }
 
@@ -36,6 +44,7 @@ public final class LobbyItems {
             ItemStack item = new ItemStack(e.material());
             String key = "lobby-items." + e.action().name().toLowerCase(Locale.ROOT);
             item.editMeta(m -> {
+                if (e.action() == Action.COSMETICS && e.material() == Material.CHEST) m.setItemModel(COSMETICS_MODEL);
                 m.customName(br.com.laboon.battleroyale.util.Text.item(messages.raw(key + ".name")));
                 m.lore(br.com.laboon.battleroyale.util.Text.items(messages.list(key + ".lore")));
             });

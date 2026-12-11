@@ -26,8 +26,8 @@ import java.util.logging.Logger;
 /**
  * Jaulas no chão, uma por jogador durante a contagem (e no início do deathmatch).
  * <ul>
- *   <li>o que se vê é um modelo 3D ({@code battleroyale:cage}) num {@link ItemDisplay}: pilares, barras, faixas
- *       douradas, telhado e gemas na cor da dupla;</li>
+ *   <li>o que se vê é o modelo 3D da jaula escolhida nos cosméticos do Laboon ({@code laboon:cosmetic3d/cage_*})
+ *       num {@link ItemDisplay}, com as gemas na cor da dupla;</li>
  *   <li>o que segura o jogador são barreiras invisíveis nos quatro lados (3 de altura) e em cima — o chão é o do
  *       mapa, nada é colocado embaixo (só uma barreira se ali for vazio);</li>
  *   <li>cada bloco trocado guarda o original e volta a ele quando a jaula abre: nada fica no mapa.</li>
@@ -59,6 +59,11 @@ public final class CageService {
      * @param color cor das gemas (dupla); {@code null} usa a cor padrão do modelo
      */
     public Location build(UUID owner, Location at, Color color) {
+        return build(owner, at, color, model);
+    }
+
+    /** Igual a {@link #build(UUID, Location, Color)}, com o modelo da jaula escolhida pelo jogador. */
+    public Location build(UUID owner, Location at, Color color, Key cageModel) {
         remove(owner);
         List<Changed> changed = new ArrayList<>();
         Block feet = at.getBlock();
@@ -73,11 +78,16 @@ public final class CageService {
         Location inside = feet.getLocation().add(0.5, 0, 0.5);
         inside.setYaw(at.getYaw());
         inside.setPitch(at.getPitch());
-        cages.put(owner, new Cage(changed, spawnModel(inside, color)));
+        cages.put(owner, new Cage(changed, spawnModel(inside, color, cageModel == null ? model : cageModel)));
         return inside;
     }
 
-    private ItemDisplay spawnModel(Location inside, Color color) {
+    /** Modelo usado quando o jogador não tem uma jaula escolhida (sem o Laboon). */
+    public Key defaultModel() {
+        return model;
+    }
+
+    private ItemDisplay spawnModel(Location inside, Color color, Key model) {
         Location where = inside.clone().add(0, MODEL_BASE, 0);
         where.setPitch(0);
         ItemStack item = new ItemStack(Material.PAPER);

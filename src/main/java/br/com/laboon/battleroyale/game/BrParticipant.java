@@ -56,7 +56,7 @@ public final class BrParticipant {
     public boolean recorded() { return recorded; }
     public void recorded(boolean v) { recorded = v; }
 
-    /** Vezes que renasceu de paraquedas no primeiro PvP. */
+    /** Vezes que renasceu de glider no primeiro PvP. */
     public int respawns() { return respawns; }
     public void respawned() { respawns++; }
     /** Lendários que já fabricou nesta partida. */

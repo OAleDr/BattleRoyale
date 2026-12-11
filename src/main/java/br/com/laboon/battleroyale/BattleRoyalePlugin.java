@@ -2,7 +2,7 @@ package br.com.laboon.battleroyale;
 
 import br.com.laboon.battleroyale.special.LegendaryListener;
 import br.com.laboon.battleroyale.special.PlayerTracker;
-import br.com.laboon.battleroyale.special.Parachutes;
+import br.com.laboon.battleroyale.special.Gliders;
 import br.com.laboon.battleroyale.special.RecipeBookMenu;
 import br.com.laboon.battleroyale.special.SpecialItems;
 import br.com.laboon.battleroyale.command.BrCommand;
@@ -101,9 +101,9 @@ public class BattleRoyalePlugin extends JavaPlugin {
         try {
             var pack = new br.com.laboon.battleroyale.util.ResourcePackBootstrap(this::getResource,
                     getDataFolder().toPath(), getLogger()).copyDefaults();
-            if (pack.total() > 0) getLogger().info("[ResourcePack] " + pack.total() + " arquivo(s) do resource pack copiado(s) (jaula, paraquedas e lendários).");
+            if (pack.total() > 0) getLogger().info("[ResourcePack] " + pack.total() + " arquivo(s) do resource pack copiado(s) (borda, cosméticos e lendários).");
         } catch (RuntimeException e) {
-            getLogger().log(Level.WARNING, "[ResourcePack] falha ao copiar o modelo da jaula", e);
+            getLogger().log(Level.WARNING, "[ResourcePack] falha ao copiar o resource pack", e);
         }
         // sem mobs naturais no lobby e na ilha de espera (os animais gerados com o mapa ficam)
         br.com.laboon.bukkit.world.NaturalMobBlocker.install(this);
@@ -152,7 +152,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
         Guard guard = new Guard(services);
         SpecialItems.init(this);
         SpecialItems.registerRecipes();
-        Parachutes.install(this);
+        Gliders.install(this);
         try {
             br.com.laboon.battleroyale.hud.BrMinimap.install(this);
         } catch (LinkageError e) {
@@ -268,7 +268,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Erro ao encerrar as salas", e);
         }
         if (tracker != null) tracker.stop();
-        Parachutes.get().ifPresent(Parachutes::removeAll);
+        Gliders.get().ifPresent(Gliders::removeAll);
         try {
             br.com.laboon.battleroyale.hud.BrMinimap.uninstall();
         } catch (LinkageError ignored) {

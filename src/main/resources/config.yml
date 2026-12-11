@@ -114,13 +114,13 @@ loot:
   refill-policy: REPLACE        # REPLACE ou EMPTY_SLOTS
 
 # ---------------------------------------------------------------- renascer (só no primeiro PvP)
-# Quem morre durante o banho de sangue (do início até "pvp-off") reaparece no ar, de paraquedas, sem itens: só com a
+# Quem morre durante o banho de sangue (do início até "pvp-off") reaparece no ar, de glider, sem itens: só com a
 # bússola rastreadora (aponta o inimigo mais próximo) e o livro de receitas dos lendários. O que ele carregava fica no chão onde morreu.
 respawn:
   enabled: true
   max: 0                        # vezes por jogador na fase (0 = sem limite)
   height: 70                    # blocos acima do chão
-  parachute-model: battleroyale:parachute
+  glider-model: laboon:cosmetic3d/glider_classic  # só sem o Laboon; com ele vale o glider escolhido
 
 # ---------------------------------------------------------------- itens lendários (mesa de trabalho)
 # Receitas no livro de receitas (/br receitas) e no livro de receitas do próprio Minecraft.
@@ -131,7 +131,7 @@ legendary:
 
 # Jaulas no chão: modelo 3D (resource pack do servidor) + barreiras invisíveis em volta e em cima do jogador.
 cages:
-  model: battleroyale:cage       # assets/battleroyale/items/cage.json no pack
+  model: laboon:cosmetic3d/cage_classic  # só sem o Laboon; com ele vale a jaula escolhida nos cosméticos
   color: "#22D3EE"               # gemas no solo
   deathmatch-color: "#EF4444"    # gemas nas jaulas do deathmatch
   team-colored: true             # duplas: gemas na cor da dupla
@@ -181,6 +181,7 @@ lobby:
   server: auto                  # lobby da rede ao sair (auto = o com menos jogadores; vazio = fica aqui)
 
 lobby-items:
+  cosmetics: {material: CHEST, slot: 4}   # jaula e glider (abre o menu de cosméticos do Laboon)
   leave: {material: RED_BED, slot: 8}
 
 # ---------------------------------------------------------------- catálogo da rede (menu de jogos do lobby)
