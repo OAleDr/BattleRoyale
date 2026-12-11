@@ -180,7 +180,8 @@ public final class CircleBorder {
         if (w == null) return;
         double r = radius();
         Color color = Color.fromRGB(shrinking() ? SHRINKING : STATIC);
-        List<UUID> seen = new ArrayList<>();
+        java.util.Set<UUID> seen = new java.util.HashSet<>();
+        purgeCache();
         for (Player p : viewers.get()) {
             if (!p.getWorld().equals(w)) continue;
             Location at = p.getLocation();
@@ -215,6 +216,8 @@ public final class CircleBorder {
                     new Vector3f((float) width, (float) PANEL_HEIGHT, 1f), new Quaternionf());
             for (int row = 0; row < ROWS; row++) {
                 long rowIndex = row0 + row;
+                // embaixo da terra (ou acima do céu do mundo) só aparece onde há algo para ver
+                if (!visible(w, k, rowIndex, theta, step / 2, r)) continue;
                 long key = k * 4096 + (rowIndex + 2048);
                 keep.add(key);
                 Location spot = new Location(w, x, rowIndex * PANEL_HEIGHT + PANEL_HEIGHT / 2, z);
@@ -236,6 +239,55 @@ public final class CircleBorder {
             return true;
         });
     }
+
+    // ------------------------------------------------------------------ painéis enterrados
+
+    /** Por quanto tempo vale a conta de "este painel tem ar" (blocos quebrados/colocados aparecem depois disso). */
+    static final int VISIBILITY_TTL = 100;
+    public static final int VISIBILITY_TTL_FOR_TESTS = VISIBILITY_TTL;
+    /** Pontos amostrados ao longo de cada painel (as duas pontas e o meio). */
+    private static final double[] SAMPLES = {-0.9, 0, 0.9};
+    /** Cache compartilhado entre os jogadores: (coluna, linha, raio em quartos de bloco) → visível, quando foi calculado. */
+    private final Map<Long, long[]> visibility = new HashMap<>();
+    private long blockReads;
+
+    /**
+     * O painel tem pelo menos um bloco que não tapa a visão (ar, água, vidro, folhas...) em cima do círculo? Um painel
+     * todo dentro de pedra nunca seria visto: não é criado. Só lê chunks já carregados (nunca carrega chunk).
+     */
+    boolean visible(World w, long column, long row, double theta, double halfStep, double r) {
+        int y0 = (int) (row * PANEL_HEIGHT), y1 = (int) (y0 + PANEL_HEIGHT - 1);
+        int min = w.getMinHeight(), max = w.getMaxHeight() - 1;
+        if (y1 < min || y0 > max) return false;
+        long key = ((column & 0xFFFFFL) << 40) | (((row + 2048) & 0xFFFL) << 28) | (Math.round(r * 4) & 0xFFFFFFFL);
+        long[] cached = visibility.get(key);
+        if (cached != null && tick - cached[1] < VISIBILITY_TTL) return cached[0] != 0;
+        boolean open = false;
+        int lastX = Integer.MIN_VALUE, lastZ = Integer.MIN_VALUE;
+        for (double f : SAMPLES) {
+            double a = theta + f * halfStep;
+            int x = (int) Math.floor(cx + Math.cos(a) * r), z = (int) Math.floor(cz + Math.sin(a) * r);
+            if (x == lastX && z == lastZ) continue;
+            lastX = x;
+            lastZ = z;
+            if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
+            for (int y = Math.max(min, y0); y <= Math.min(max, y1) && !open; y++) {
+                blockReads++;
+                if (!w.getType(x, y, z).isOccluding()) open = true;
+            }
+            if (open) break;
+        }
+        visibility.put(key, new long[]{open ? 1 : 0, tick});
+        return open;
+    }
+
+    private void purgeCache() {
+        visibility.values().removeIf(v -> tick - v[1] >= VISIBILITY_TTL);
+    }
+
+    /** Para os testes: tamanho do cache e blocos lidos até agora. */
+    public int cacheSize() { return visibility.size(); }
+    public long blockReads() { return blockReads; }
 
     private ItemDisplay spawn(Player owner, Location at) {
         ItemDisplay d = at.getWorld().spawn(at, ItemDisplay.class, e -> {
@@ -295,10 +347,11 @@ public final class CircleBorder {
         if (task != null) task.cancel();
         task = null;
         clearPanels();
+        visibility.clear();
     }
 
     /** Para os testes: quantos painéis cada jogador vê. */
-    int panelsOf(UUID id) {
+    public int panelsOf(UUID id) {
         Map<Long, ItemDisplay> pool = panels.get(id);
         return pool == null ? 0 : pool.size();
     }
