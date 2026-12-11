@@ -39,6 +39,8 @@ public final class BrCommand implements TabExecutor {
     private final StatsService stats;
     private final Supplier<Messages> messages;
     private final Supplier<List<String>> reload;
+    /** Quem já pediu uma partida de teste e espera o mapa ser gerado (evita gerar outro a cada comando). */
+    private final java.util.Set<UUID> testing = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private final java.util.function.Consumer<Player> recipes;
 
@@ -212,26 +214,51 @@ public final class BrCommand implements TabExecutor {
             p.sendMessage(Text.parse("<red>Saia da sala atual primeiro (/br sair)."));
             return;
         }
-        br.com.laboon.bukkit.game.VanishEntry.leave(p);
-        p.sendMessage(Text.parse("<gray>Gerando um mapa novo para a partida de teste (" + mode.get().id() + ")..."));
         UUID id = p.getUniqueId();
-        rooms.open(mode.get()).thenAccept(game -> Bukkit.getScheduler().runTask(services.plugin(), () -> {
+        if (testing.contains(id)) {
+            p.sendMessage(Text.parse("<yellow>O mapa da sua partida de teste ainda está sendo gerado. Aguarde."));
+            return;
+        }
+        br.com.laboon.bukkit.game.VanishEntry.leave(p);
+        // uma sala pronta e vazia do modo (a reserva gerada em segundo plano) começa na hora
+        Optional<BrGame> ready = rooms.rooms().findJoinable(mode.get().id(), 1).stream()
+                .filter(g -> g.getMatch().getPlayers().isEmpty())
+                .map(rooms::attach).flatMap(Optional::stream)
+                .filter(g -> g.phase().allowsJoin())
+                .findFirst();
+        if (ready.isPresent()) {
+            startIn(p, ready.get(), kit);
+            return;
+        }
+        testing.add(id);
+        p.sendMessage(Text.parse("<gray>Gerando um mapa novo para a partida de teste (" + mode.get().id()
+                + "). Isso leva até 2 minutos..."));
+        rooms.open(mode.get()).whenComplete((game, error) -> Bukkit.getScheduler().runTask(services.plugin(), () -> {
+            testing.remove(id);
             Player online = Bukkit.getPlayer(id);
             if (online == null) return;
-            if (game.isEmpty()) {
+            if (error != null || game == null || game.isEmpty()) {
                 online.sendMessage(Text.parse("<red>Não foi possível abrir a sala (memória ou geração do mapa falhou)."));
                 return;
             }
-            if (!game.get().join(online).success()) {
-                online.sendMessage(Text.parse("<red>Não foi possível entrar na sala " + game.get().roomId() + "."));
-                return;
-            }
-            if (kit) game.get().giveTestKitOnStart(id);
-            game.get().forceStart();
-            online.sendMessage(Text.parse("<green>Partida de teste iniciada <gray>(sala " + game.get().roomId()
-                    + "). Use <yellow>/br pular<gray> para avançar as fases."
-                    + (kit ? " Os itens especiais chegam quando as jaulas abrirem." : "")));
+            startIn(online, game.get(), kit);
         }));
+    }
+
+    private void startIn(Player p, BrGame game, boolean kit) {
+        if (services.index().inGame(p.getUniqueId())) {
+            p.sendMessage(Text.parse("<red>Saia da sala atual primeiro (/br sair)."));
+            return;
+        }
+        if (!game.join(p).success()) {
+            p.sendMessage(Text.parse("<red>Não foi possível entrar na sala " + game.roomId() + "."));
+            return;
+        }
+        if (kit) game.giveTestKitOnStart(p.getUniqueId());
+        game.forceStart();
+        p.sendMessage(Text.parse("<green>Partida de teste iniciada <gray>(sala " + game.roomId()
+                + "). Use <yellow>/br pular<gray> para avançar as fases."
+                + (kit ? " Os itens especiais chegam quando as jaulas abrirem." : "")));
     }
 
     private Optional<BrGame> target(CommandSender sender, String[] args) {

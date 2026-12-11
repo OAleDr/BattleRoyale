@@ -21,6 +21,7 @@ join:
   already: "<red>Você já está numa partida."
   unknown-mode: "<red>Modo desconhecido: <mode>"
   searching: "<gray>Procurando uma sala de <yellow><mode><gray>..."
+  generating: "<gray>Gerando um mapa novo para a sua partida. Isso leva até 2 minutos; aguarde aqui."
 leave:
   left: "<gray>Você saiu da partida."
   not-in-game: "<red>Você não está numa partida."

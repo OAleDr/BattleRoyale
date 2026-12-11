@@ -70,7 +70,15 @@ public final class CombatListener implements Listener {
     public void onDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
         Optional<BrGame> game = guard.game(victim);
-        if (game.isEmpty()) return;
+        if (game.isEmpty()) {
+            // fora de sala (esperando o mapa ser gerado): nada machuca, e quem cair ou ficar preso volta ao spawn
+            event.setCancelled(true);
+            if (event.getCause() == EntityDamageEvent.DamageCause.VOID
+                    || event.getCause() == EntityDamageEvent.DamageCause.SUFFOCATION) {
+                Holding.place(victim);
+            }
+            return;
+        }
         BrGame g = game.get();
         if (!guard.playing(g, victim) || victim.isInvulnerable()) {
             event.setCancelled(true);

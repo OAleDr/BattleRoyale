@@ -73,7 +73,11 @@ public final class ConnectionListener implements Listener {
         }
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline() || guard.services().index().inGame(p.getUniqueId())) return;
-            rooms.join(p, null, room).whenComplete((outcome, error) -> {
+            Holding.place(p);
+            var joining = rooms.join(p, null, room);
+            // sem sala pronta o mapa está sendo gerado: avisa em vez de deixar o jogador parado sem saber
+            if (!joining.isDone()) messages.get().send(p, "join.generating");
+            joining.whenComplete((outcome, error) -> {
                 if (error == null && outcome != null && outcome.success()) return;
                 if (!p.isOnline()) return;
                 messages.get().send(p, "join.no-room");
