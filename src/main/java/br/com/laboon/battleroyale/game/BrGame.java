@@ -370,6 +370,7 @@ public final class BrGame {
         p.laboon().setHandle(player);
         boards.add(player, services.scoreboard().get().title());
         player.showBossBar(bar);
+        if (phase.playing()) minimap(m -> m.show(player, this));
         if (inDeathmatch() && !map.inDeathmatchArena(player.getLocation().getBlockX(), player.getLocation().getBlockY(),
                 player.getLocation().getBlockZ())) {
             Coordinate c = map.deathmatchCenter();
@@ -401,6 +402,7 @@ public final class BrGame {
         Player pl = Bukkit.getPlayer(p.id());
         if (pl != null) {
             pl.hideBossBar(bar);
+            minimap(m -> m.hide(pl));
             BrSpectators.leave(pl);
         }
         if (pl != null && pl.isOnline()) restore(pl, p);
@@ -547,10 +549,20 @@ public final class BrGame {
             messages().title(pl, "titles.start", 5, 40, 10);
             pl.playSound(pl.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
         }
+        for (Player pl : online()) minimap(m -> m.show(pl, this));
         messages().broadcast(online(), "cages.opened",
                 "time", Text.clock(mode.timeline().secondOf(TimelineEvent.PVP_OFF).orElse(0)));
         match.getTimers().interval(CLOCK_TIMER, Duration.ofSeconds(1)).onTick(n -> tick()).start();
         refreshBoards();
+    }
+
+    /** Minimapa do Laboon, se houver (um Laboon antigo sem a API não derruba a partida). */
+    private static void minimap(java.util.function.Consumer<br.com.laboon.battleroyale.hud.BrMinimap> action) {
+        try {
+            br.com.laboon.battleroyale.hud.BrMinimap.get().ifPresent(action);
+        } catch (LinkageError ignored) {
+            // sem minimapa
+        }
     }
 
     private void setupBorder() {
@@ -1010,6 +1022,7 @@ public final class BrGame {
             Parachutes.get().ifPresent(ps -> ps.remove(p.id(), false));
             if (pl != null) {
                 pl.hideBossBar(bar);
+                minimap(m -> m.hide(pl));
                 BrSpectators.leave(pl);
             }
             if (pl != null && pl.isOnline()) restore(pl, p);

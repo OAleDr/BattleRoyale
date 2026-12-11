@@ -153,6 +153,11 @@ public class BattleRoyalePlugin extends JavaPlugin {
         SpecialItems.init(this);
         SpecialItems.registerRecipes();
         Parachutes.install(this);
+        try {
+            br.com.laboon.battleroyale.hud.BrMinimap.install(this);
+        } catch (LinkageError e) {
+            getLogger().info("Minimapa desligado: versão do Laboon sem minimapa.");
+        }
         tracker = new PlayerTracker(services);
         tracker.start(this);
         recipeMenu = new RecipeBookMenu(messages::get, (p, l) -> LegendaryListener.craftedBy(guard, p, l));
@@ -264,6 +269,11 @@ public class BattleRoyalePlugin extends JavaPlugin {
         }
         if (tracker != null) tracker.stop();
         Parachutes.get().ifPresent(Parachutes::removeAll);
+        try {
+            br.com.laboon.battleroyale.hud.BrMinimap.uninstall();
+        } catch (LinkageError ignored) {
+            // nunca ligou
+        }
         SpecialItems.unregisterRecipes();
         if (stats != null) stats.close();
         if (gameContext != null) gameContext.close();

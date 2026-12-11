@@ -167,6 +167,14 @@ rewards:
 scoreboard:
   refresh-ticks: 20
 
+# Minimapa redondo no canto superior direito (acima do placar), desenhado pelo resource pack do Laboon.
+# Mostra o terreno, a zona da borda (ciano parada, vermelha fechando) e a dupla em verde.
+minimap:
+  enabled: true
+  blocks-per-pixel: 2   # 1, 2, 4 ou 8 (zoom: maior = mostra mais área)
+  radius: 40            # pixels do mapa até a beira do círculo (16 a 48)
+  size-percent: 17      # diâmetro em % da altura da tela (10 a 25)
+
 lobby:
   server: auto                  # lobby da rede ao sair (auto = o com menos jogadores; vazio = fica aqui)
 
