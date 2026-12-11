@@ -62,8 +62,10 @@ modes:
 # Borda redonda em volta da área (parede de faixas: ciano parada, vermelha fechando). O raio inicial é o do mapa
 # (world.border-radius). A borda quadrada do Minecraft fica bem mais longe, sem dano, só como limite do mundo.
 border:
-  shrink-seconds: 420           # tempo para a borda ir do tamanho do mapa até o raio final
+  shrink-seconds: 420           # tempo para a borda ir do tamanho do mapa até o raio final (pausas incluídas)
   final-radius: 25
+  stages: 4                     # fecha em etapas: anda um trecho, para, anda de novo...
+  pause-seconds: 30             # quanto tempo fica parada entre uma etapa e a próxima
   damage: 1.0                   # dano por segundo por bloco fora da borda
   buffer: 1.0                   # blocos fora da borda sem dano
   warning-distance: 12          # (não usado pela borda redonda)

@@ -1,0 +1,5 @@
+{
+  "providers": [
+    {"type": "bitmap", "file": "battleroyale:font/border_wall.png", "height": 256, "ascent": 256, "chars": ["\ue000"]}
+  ]
+}

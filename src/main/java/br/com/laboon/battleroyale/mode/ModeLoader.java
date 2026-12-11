@@ -63,7 +63,8 @@ public final class ModeLoader {
     public static BorderSettings border(ConfigurationSection b, BorderSettings d) {
         if (b == null) return d;
         return new BorderSettings(b.getInt("shrink-seconds", d.shrinkSeconds()), b.getDouble("final-radius", d.finalRadius()),
-                b.getDouble("damage", d.damage()), b.getDouble("buffer", d.buffer()), b.getInt("warning-distance", d.warning()));
+                b.getDouble("damage", d.damage()), b.getDouble("buffer", d.buffer()), b.getInt("warning-distance", d.warning()),
+                b.getInt("stages", d.stages()), b.getInt("pause-seconds", d.pauseSeconds()));
     }
 
     public static DeathmatchSettings deathmatch(ConfigurationSection m, DeathmatchSettings d) {

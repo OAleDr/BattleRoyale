@@ -81,11 +81,14 @@ public final class BrMinimap {
                     game.border().shrinking(), nextRadius());
         }
 
-        /** Até onde a zona vai fechar: o alvo enquanto fecha; antes da fase da borda, o raio final dela. */
+        /**
+         * Até onde a zona vai fechar: o fim da etapa enquanto fecha ou está parada entre etapas; antes da fase da
+         * borda, o fim da primeira etapa.
+         */
         private double nextRadius() {
-            if (game.border().shrinking()) return game.border().targetRadius();
+            if (game.border().shrinking() || game.border().paused()) return game.border().targetRadius();
             return switch (game.phase()) {
-                case BLOODBATH, MINING, BATTLE -> game.mode().border().finalRadius();
+                case BLOODBATH, MINING, BATTLE -> game.mode().border().firstStageRadius(game.border().radius());
                 default -> 0;
             };
         }

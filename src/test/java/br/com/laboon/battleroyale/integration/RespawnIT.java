@@ -57,7 +57,8 @@ class RespawnIT extends BattleRoyaleTestBase {
         assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate conta para quem matou");
 
         List<ItemStack> kit = items(p[1]);
-        assertEquals(2, kit.size(), "só a bússola e o livro: " + kit);
+        assertEquals(3, kit.size(), "só a bússola, o livro e o elmo: " + kit);
+        assertTrue(SpecialItems.is(p[1].getInventory().getHelmet(), SpecialItems.HELMET), "o elmo volta na cabeça");
         assertTrue(kit.stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.PLAYER_COMPASS)));
         assertTrue(kit.stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.RECIPE_BOOK)));
         assertTrue(deathAt.getWorld().getEntitiesByClass(Item.class).stream()

@@ -58,7 +58,7 @@ events:
   border:
     name: "Borda fechando"
     warning: "<yellow>A borda começa a fechar em <red><time><yellow>."
-    now: "<dark_red><bold>A BORDA ESTÁ FECHANDO! <reset><gray>Ela chega a <yellow><radius> blocos <gray>do centro em <yellow><time><gray>."
+    now: "<dark_red><bold>A BORDA ESTÁ FECHANDO! <reset><gray>Etapa <yellow>1/<stages><gray>: ela vai até <yellow><radius> blocos <gray>do centro em <yellow><time><gray>, para um pouco e volta a fechar, até <yellow><final> blocos<gray>."
   deathmatch:
     name: "Deathmatch"
     warning: "<yellow>Deathmatch em <red><time><yellow>!"
@@ -117,6 +117,7 @@ titles:
   pvp-on: {title: "<red><bold>PvP LIBERADO", subtitle: "<gray>Agora vale tudo"}
   refill: {title: "", subtitle: "<gold>Baús reabastecidos"}
   border: {title: "<dark_red>Borda fechando", subtitle: "<gray>Vá para o centro"}
+  border-stage: {title: "", subtitle: "<red>A borda voltou a fechar <dark_gray>· <gray>etapa <yellow><stage>/<stages>"}
   deathmatch-cages: {title: "<dark_red><bold>DEATHMATCH", subtitle: "<gray>A luta começa em <yellow><seconds>s"}
   deathmatch: {title: "<red><bold>LUTEM!", subtitle: "<gray>Último de pé vence"}
   death: {title: "<red><bold>ELIMINADO", subtitle: "<gray><place>º lugar"}
@@ -144,6 +145,13 @@ bossbar:
   cages: "<gold>As jaulas abrem em <white><seconds>s"
   next: "<white><phase> <dark_gray>· <yellow><event> <gray>em <white><event_time> <dark_gray>· <gray><alive> vivos"
   ending: "<gold>Partida encerrada"
+  border-moving: "<red>Borda fechando <dark_gray>· <gray>etapa <white><stage>/<stages> <dark_gray>· <gray>até <white><radius> blocos <gray>em <white><time> <dark_gray>· <gray><alive> vivos"
+  border-paused: "<aqua>Borda parada <dark_gray>· <gray>volta a fechar em <white><time> <dark_gray>· <gray>próxima: <white><radius> blocos <dark_gray>· <gray><alive> vivos"
+
+border-stages:
+  pause: "<aqua>A borda parou. <gray>Ela volta a fechar em <yellow><time><gray> (etapa <yellow><stage>/<stages><gray>, até <yellow><radius> blocos<gray>). O círculo claro no minimapa mostra até onde."
+  soon: "<yellow>A borda volta a fechar em <red>10 segundos<yellow>!"
+  moving: "<red><bold>A BORDA VOLTOU A FECHAR! <reset><gray>Etapa <yellow><stage>/<stages><gray>: até <yellow><radius> blocos <gray>do centro em <yellow><time><gray>."
 
 stats:
   lines:
@@ -190,6 +198,13 @@ recipe-book:
     - "<gray>na mesa de trabalho."
     - ""
     - "<yellow>Clique direito para abrir"
+
+helmet:
+  name: "<gradient:#f5b942:#22d3ee><b>Elmo do Battle Royale</b></gradient>"
+  lore:
+    - "<gray>Todo competidor entra com ele."
+    - "<dark_gray>Só aparência: não protege."
+    - "<dark_gray>Um elmo de verdade pode tomar o lugar dele."
 
 compass:
   name: "<red>Bússola Rastreadora"

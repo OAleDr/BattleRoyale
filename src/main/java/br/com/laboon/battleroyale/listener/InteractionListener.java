@@ -77,6 +77,8 @@ public final class InteractionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent event) {
         guard.game(event.getPlayer()).filter(g -> !guard.playing(g, event.getPlayer())).ifPresent(g -> event.setCancelled(true));
+        // o elmo, a bússola e o livro são da partida: não vão para o chão
+        if (br.com.laboon.battleroyale.special.SpecialItems.keptOnDeath(event.getItemDrop().getItemStack())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

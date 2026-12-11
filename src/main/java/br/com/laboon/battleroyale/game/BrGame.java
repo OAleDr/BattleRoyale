@@ -108,6 +108,9 @@ public final class BrGame {
     private int refills;
     /** Segundo do deathmatch antecipado (aviso já dado), ou -1. */
     private int deathmatchAt = -1;
+    /** O que já foi avisado da borda em etapas: etapa andando e se estava parada (para avisar só nas trocas). */
+    private int borderStageSeen;
+    private boolean borderPauseSeen;
     /** Segundo em que a luta na arena acaba por tempo, ou -1. */
     private int deathmatchEndsAt = -1;
     private boolean disposed;
@@ -549,6 +552,7 @@ public final class BrGame {
         setupBorder();
         for (Player pl : alivePlayers()) {
             SpecialItems.discover(pl);
+            if (isEmpty(pl.getInventory().getHelmet())) pl.getInventory().setHelmet(SpecialItems.helmet(messages()));
             if (testKit.remove(pl.getUniqueId())) giveTestKit(pl);
             messages().title(pl, "titles.start", 5, 40, 10);
             pl.playSound(pl.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
@@ -565,20 +569,20 @@ public final class BrGame {
         testKit.add(id);
     }
 
-    /** Todos os lendários (o elmo já vestido), a bússola rastreadora, o livro de receitas e flechas para o arco. */
+    /** Todos os lendários, a bússola rastreadora, o livro de receitas e flechas para o arco (o elmo todos já têm). */
     private void giveTestKit(Player pl) {
         List<ItemStack> items = new ArrayList<>();
-        for (Legendary l : Legendary.values()) {
-            ItemStack item = SpecialItems.legendary(l);
-            if (l == Legendary.BATTLE_ROYALE_HELMET && pl.getInventory().getHelmet() == null) pl.getInventory().setHelmet(item);
-            else items.add(item);
-        }
+        for (Legendary l : Legendary.values()) items.add(SpecialItems.legendary(l));
         items.add(SpecialItems.playerCompass(messages()));
         items.add(SpecialItems.recipeBook(messages()));
         items.add(new ItemStack(Material.ARROW, 64));
         pl.getInventory().addItem(items.toArray(ItemStack[]::new)).values()
                 .forEach(left -> pl.getWorld().dropItemNaturally(pl.getLocation(), left));
         pl.sendMessage(Text.parse("<gold>Partida de teste: <yellow>você recebeu todos os itens especiais."));
+    }
+
+    private static boolean isEmpty(ItemStack item) {
+        return item == null || item.getType().isAir();
     }
 
     /** Minimapa do Laboon, se houver (um Laboon antigo sem a API não derruba a partida). */
@@ -612,6 +616,7 @@ public final class BrGame {
             }
             if (match.getState() != GameState.RUNNING) return;
         }
+        borderStages();
         earlyDeathmatch();
         if (deathmatchAt >= 0 && elapsed >= deathmatchAt && !inDeathmatch()) startDeathmatch();
         if (deathmatchEndsAt >= 0 && elapsed >= deathmatchEndsAt && phase == BrPhase.DEATHMATCH) {
@@ -687,9 +692,38 @@ public final class BrGame {
         phase = BrPhase.BORDER;
         BorderSettings b = mode.border();
         World w = world();
-        border.shrink(b.finalRadius(), b.shrinkSeconds());
-        announce("border", Sound.BLOCK_END_PORTAL_SPAWN, 1.4f, "radius", String.valueOf((int) b.finalRadius()),
-                "time", Text.clock(b.shrinkSeconds()));
+        border.shrinkStaged(b.finalRadius(), b.shrinkSeconds(), b.stages(), b.pauseSeconds());
+        borderStageSeen = 1;
+        borderPauseSeen = false;
+        announce("border", Sound.BLOCK_END_PORTAL_SPAWN, 1.4f, "radius", String.valueOf((int) Math.round(border.targetRadius())),
+                "time", Text.clock(border.secondsToChange()), "stage", "1", "stages", String.valueOf(border.stages()),
+                "final", String.valueOf((int) b.finalRadius()));
+    }
+
+    /** Borda em etapas: avisa quando ela para, 10 s antes de voltar a fechar e quando volta. */
+    private void borderStages() {
+        if (phase != BrPhase.BORDER || border.stages() <= 1) return;
+        boolean paused = border.paused();
+        int stage = border.stage();
+        String[] values = {"stage", String.valueOf(stage), "stages", String.valueOf(border.stages()),
+                "radius", String.valueOf((int) Math.round(border.targetRadius())), "time", Text.clock(border.secondsToChange())};
+        if (paused && !borderPauseSeen) {
+            borderPauseSeen = true;
+            for (Player p : online()) {
+                messages().send(p, "border-stages.pause", values);
+                p.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 1.2f);
+            }
+        } else if (paused && border.secondsToChange() == 10) {
+            messages().broadcast(online(), "border-stages.soon", values);
+        } else if (!paused && border.shrinking() && stage > borderStageSeen) {
+            borderStageSeen = stage;
+            borderPauseSeen = false;
+            for (Player p : online()) {
+                messages().send(p, "border-stages.moving", values);
+                messages().title(p, "titles.border-stage", 5, 40, 10, values);
+                p.playSound(p.getLocation(), Sound.BLOCK_END_PORTAL_SPAWN, 0.7f, 1.6f);
+            }
+        }
     }
 
     /** Com o PvP liberado e poucos lados vivos, o deathmatch é antecipado (com aviso). */
@@ -861,7 +895,7 @@ public final class BrGame {
         if (!config.combat().dropItemsOnDeath() || c.cause() == DeathCause.VOID || at.getY() <= voidY()) return;
         for (ItemStack item : vp.getInventory().getContents()) {
             if (item == null || item.getType().isAir() || LobbyItems.actionOf(item).isPresent()) continue;
-            if (SpecialItems.is(item, SpecialItems.PLAYER_COMPASS) || SpecialItems.is(item, SpecialItems.RECIPE_BOOK)) continue;
+            if (SpecialItems.keptOnDeath(item)) continue;
             vp.getWorld().dropItemNaturally(at, item.clone());
         }
         int xp = Math.min(vp.getTotalExperience(), 100);
@@ -908,6 +942,7 @@ public final class BrGame {
         pl.getInventory().clear();
         pl.getInventory().setItem(0, SpecialItems.playerCompass(messages()));
         pl.getInventory().setItem(1, SpecialItems.recipeBook(messages()));
+        pl.getInventory().setHelmet(SpecialItems.helmet(messages()));
         SpecialItems.discover(pl);
         Color color = mode.teams() && p.team() != null ? cageColor(p) : null;
         Parachutes.get().ifPresent(ps -> ps.deploy(pl, config.respawn().model(), color));
@@ -1130,6 +1165,16 @@ public final class BrGame {
                 key = "bossbar.next";
                 color = phase.pvp() ? BossBar.Color.RED : BossBar.Color.BLUE;
             }
+        }
+        if (phase == BrPhase.BORDER && border.stages() > 1 && (border.shrinking() || border.paused())) {
+            boolean paused = border.paused();
+            bar.name(messages().get(paused ? "bossbar.border-paused" : "bossbar.border-moving",
+                    "stage", String.valueOf(border.stage()), "stages", String.valueOf(border.stages()),
+                    "radius", String.valueOf((int) Math.round(border.targetRadius())),
+                    "time", Text.clock(border.secondsToChange()), "alive", String.valueOf(sidesAlive())));
+            bar.progress(Math.max(0f, Math.min(1f, border.segmentLeft())));
+            bar.color(paused ? BossBar.Color.BLUE : BossBar.Color.RED);
+            return;
         }
         Optional<Timeline.Next> next = nextEvent();
         String eventName = next.map(n -> messages().raw("events." + n.event().key() + ".name")).orElse(messages().raw("events.none"));

@@ -87,6 +87,7 @@ abstract class BattleRoyaleTestBase {
         y.set("world.surface-ruins", 4);
         y.set("world.deathmatch.distance", 120);
         y.set("border.shrink-seconds", 4);
+        y.set("border.stages", 1); // etapas e pausas: StagedBorderIT
         y.set("deathmatch.players", 2);
         y.set("deathmatch.warning", DM_WARNING);
         y.set("deathmatch.freeze-seconds", DM_FREEZE);

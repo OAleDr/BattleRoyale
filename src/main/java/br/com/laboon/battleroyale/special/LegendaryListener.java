@@ -43,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Itens especiais em jogo: fabricar os lendários (uma vez por jogador, sem shift-click), as habilidades com o clique
- * direito, o arco da fênix, o elmo contra a borda, a bússola rastreadora e o livro de receitas.
+ * direito, o arco da fênix, a bússola rastreadora e o livro de receitas.
  * <p>
  * Todo dano das habilidades é feito em nome de quem usou ({@code alvo.damage(x, jogador)}), então passa pelas mesmas
  * regras do combate normal: sem PvP fora das fases de PvP, sem fogo amigo e com crédito do abate.
@@ -151,7 +151,7 @@ public final class LegendaryListener implements Listener {
             return;
         }
         Optional<Legendary> l = SpecialItems.legendaryOf(hand);
-        if (l.isEmpty() || l.get() == Legendary.PHOENIX_BOW || l.get() == Legendary.BATTLE_ROYALE_HELMET) return;
+        if (l.isEmpty() || l.get() == Legendary.PHOENIX_BOW) return;
         Optional<BrGame> game = guard.game(p);
         if (game.isEmpty() || !guard.playing(game.get(), p)) return;
         // não deixa abrir baús/mesas com o clique da habilidade: só quando agachado
@@ -256,7 +256,7 @@ public final class LegendaryListener implements Listener {
         return true;
     }
 
-    // ------------------------------------------------------------------ golpes, arco, elmo
+    // ------------------------------------------------------------------ golpes e arco
 
     /** A Frostblade deixa lento a cada golpe. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -299,15 +299,6 @@ public final class LegendaryListener implements Listener {
             if (push.lengthSquared() > 1e-4) t.setVelocity(push.normalize().multiply(0.6).setY(0.35));
         }
         arrow.remove();
-    }
-
-    /** O elmo do Battle Royale corta pela metade o dano da borda. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBorder(EntityDamageEvent event) {
-        if (event.getCause() != EntityDamageEvent.DamageCause.WORLD_BORDER || !(event.getEntity() instanceof Player p)) return;
-        if (SpecialItems.legendaryOf(p.getInventory().getHelmet()).orElse(null) == Legendary.BATTLE_ROYALE_HELMET) {
-            event.setDamage(event.getDamage() / 2);
-        }
     }
 
     @EventHandler

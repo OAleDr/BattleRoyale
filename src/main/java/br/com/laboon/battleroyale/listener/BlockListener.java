@@ -31,6 +31,19 @@ public final class BlockListener implements Listener {
         this.games = games;
     }
 
+    /** Cavar ou tapar um bloco junto da borda muda o que dá para ver da parede: ela se redesenha ali. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreakDone(BlockBreakEvent event) {
+        Block b = event.getBlock();
+        guard.game(event.getPlayer()).ifPresent(g -> g.border().blockChanged(b.getWorld(), b.getX(), b.getZ()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlaceDone(BlockPlaceEvent event) {
+        Block b = event.getBlockPlaced();
+        guard.game(event.getPlayer()).ifPresent(g -> g.border().blockChanged(b.getWorld(), b.getX(), b.getZ()));
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Player p = event.getPlayer();

@@ -38,6 +38,8 @@ public final class SpecialItems {
     public static final String NAMESPACE = "battleroyale";
     public static final String RECIPE_BOOK = "recipe_book";
     public static final String PLAYER_COMPASS = "player_compass";
+    /** Elmo do Battle Royale: todo jogador entra com ele; é só aparência (não protege). */
+    public static final String HELMET = "battle_royale_helmet";
     private static final String LEGENDARY_PREFIX = "legendary:";
 
     private static Plugin plugin;
@@ -117,6 +119,37 @@ public final class SpecialItems {
             meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, PLAYER_COMPASS);
         });
         return item;
+    }
+
+    /**
+     * Elmo do Battle Royale, só de aparência: não é armadura (sem proteção nem durabilidade), mas vai na cabeça e o
+     * jogo desenha o modelo 3D dele ali. Um elmo de verdade fabricado na partida pode tomar o lugar dele.
+     */
+    public static ItemStack helmet(Messages m) {
+        ItemStack item = new ItemStack(Material.PAPER);
+        item.editMeta(meta -> {
+            meta.setItemModel(new NamespacedKey(NAMESPACE, HELMET));
+            meta.displayName(Text.item(m.raw("helmet.name")));
+            meta.lore(Text.items(m.list("helmet.lore")));
+            meta.setMaxStackSize(1);
+            meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, HELMET);
+        });
+        try {
+            item.setData(DataComponentTypes.EQUIPPABLE, io.papermc.paper.datacomponent.item.Equippable
+                    .equippable(org.bukkit.inventory.EquipmentSlot.HEAD)
+                    .equipSound(Key.key("minecraft", "item.armor.equip_iron"))
+                    .damageOnHurt(false)
+                    .dispensable(false)
+                    .build());
+        } catch (RuntimeException | LinkageError ignored) {
+            // servidor de teste sem o componente: o elmo vai para a cabeça mesmo assim (setHelmet)
+        }
+        return item;
+    }
+
+    /** Itens que a partida dá e que nunca caem no chão (morte ou Q): elmo, bússola e livro de receitas. */
+    public static boolean keptOnDeath(ItemStack item) {
+        return is(item, PLAYER_COMPASS) || is(item, RECIPE_BOOK) || is(item, HELMET);
     }
 
     public static Key cooldownGroup(Legendary l) {

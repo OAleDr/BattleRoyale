@@ -54,15 +54,7 @@ public enum Legendary {
                     "<gold>Tiro carregado: <white>explosão de fênix",
                     "<dark_gray>pequena explosão onde a flecha cai (não quebra blocos)"),
             new String[]{"RGR", "GBG", "RGR"},
-            ingredients('R', Material.REDSTONE, 'G', Material.GOLD_INGOT, 'B', Material.BOW)),
-
-    BATTLE_ROYALE_HELMET("battle_royale_helmet", Material.DIAMOND_HELMET,
-            "<gradient:#f5b942:#22d3ee><b>Elmo do Battle Royale</b></gradient>",
-            0, 0, 0, Map.of("protection", 3, "unbreaking", 3),
-            List.of("<gray>Elmo reforçado do campeão.",
-                    "<gold>Passivo: <white>metade do dano da borda"),
-            new String[]{"IGI", "DLD"},
-            ingredients('I', Material.IRON_INGOT, 'G', Material.GOLD_INGOT, 'D', Material.DIAMOND, 'L', Material.LAPIS_LAZULI));
+            ingredients('R', Material.REDSTONE, 'G', Material.GOLD_INGOT, 'B', Material.BOW));
 
     private final String id;
     private final Material base;
