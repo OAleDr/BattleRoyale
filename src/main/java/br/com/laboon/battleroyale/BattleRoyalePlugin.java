@@ -2,6 +2,7 @@ package br.com.laboon.battleroyale;
 
 import br.com.laboon.battleroyale.special.LegendaryListener;
 import br.com.laboon.battleroyale.special.PlayerTracker;
+import br.com.laboon.battleroyale.special.GearCosmetics;
 import br.com.laboon.battleroyale.special.Gliders;
 import br.com.laboon.battleroyale.special.RecipeBookMenu;
 import br.com.laboon.battleroyale.special.SpecialItems;
@@ -153,6 +154,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
         SpecialItems.init(this);
         SpecialItems.registerRecipes();
         Gliders.install(this);
+        if (!GearCosmetics.install(this)) getLogger().info("[Cosméticos] menu de jaulas e gliders indisponível (Laboon sem as telas ou sem as texturas).");
         try {
             br.com.laboon.battleroyale.hud.BrMinimap.install(this);
         } catch (LinkageError e) {
@@ -269,6 +271,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
         }
         if (tracker != null) tracker.stop();
         Gliders.get().ifPresent(Gliders::removeAll);
+        GearCosmetics.uninstall();
         try {
             br.com.laboon.battleroyale.hud.BrMinimap.uninstall();
         } catch (LinkageError ignored) {
