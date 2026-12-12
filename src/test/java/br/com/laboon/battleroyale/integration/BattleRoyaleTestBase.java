@@ -82,8 +82,8 @@ abstract class BattleRoyaleTestBase {
         y.set("rooms.capacity.memory-per-room-mb", 1);
         y.set("waiting-island.enabled", false);
         y.set("world.border-radius", 60);
-        y.set("world.pregen-margin", 0);
-        y.set("world.center-search", 1);
+        y.set("world.pregen-radius", 32);
+        y.set("world.seed-attempts", 1);
         y.set("world.surface-ruins", 4);
         y.set("world.deathmatch.distance", 120);
         y.set("border.shrink-seconds", 4);

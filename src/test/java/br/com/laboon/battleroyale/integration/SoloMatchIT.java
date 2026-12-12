@@ -32,7 +32,6 @@ class SoloMatchIT extends BattleRoyaleTestBase {
         assertTrue(world.startsWith("br_"), "cada sala tem um mundo gerado: " + world);
         BrMap map = g.map();
         assertFalse(map.middleChests().isEmpty(), "baús da Cornucópia");
-        assertFalse(map.fieldChests().isEmpty(), "baús das ruínas");
         assertTrue(map.deathmatchSpawns().size() >= 3, "jaulas da arena do deathmatch");
 
         PlayerMock[] p = join(g, 3, "Solo");

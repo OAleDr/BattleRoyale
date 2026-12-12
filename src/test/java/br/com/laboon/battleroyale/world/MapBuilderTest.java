@@ -19,8 +19,8 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Construção do mapa sobre um terreno em memória com morros, um lago e cavernas: Cornucópia, jaulas, ruínas,
- * acampamentos nas cavernas e arena do deathmatch.
+ * Construção do mapa sobre um terreno em memória com morros, um lago e cavernas: Cornucópia e jaulas no centro
+ * (0,0) e arena do deathmatch.
  */
 class MapBuilderTest {
 
@@ -137,21 +137,12 @@ class MapBuilderTest {
     }
 
     @Test
-    void ruinsAndCaveCampsHaveChestsInsideTheBorder() {
-        Terrain t = new Terrain();
-        BrMap map = build(t, 11, 12, 1);
-        assertTrue(map.fieldChests().size() >= settings().surfaceRuins() / 2, "ruínas com baús: " + map.fieldChests().size());
-        int underground = 0;
-        for (ChestPoint c : map.fieldChests()) {
-            assertEquals(Material.CHEST, t.get(c.x(), c.y(), c.z()), "baú: " + c.id());
-            assertTrue(Math.abs(c.x()) < settings().borderRadius() && Math.abs(c.z()) < settings().borderRadius(),
-                    "baú fora da borda: " + c.id());
-            assertFalse(t.lake(c.x(), c.z()) && c.y() <= 67, "ruína dentro do lago: " + c.id());
-            if (c.y() < t.height(c.x(), c.z()) - 6) underground++;
-        }
-        assertTrue(underground >= 1, "acampamentos nas cavernas");
-        Set<String> ids = new HashSet<>();
-        for (ChestPoint c : map.chests()) assertTrue(ids.add(c.id()), "id repetido: " + c.id());
+    void centerIsAtTheOriginAndRuinsAreLeftToTheTerrain() {
+        BrMap map = build(new Terrain(), 11, 12, 1);
+        assertEquals(0.5, map.center().x(), 1e-9);
+        assertEquals(0.5, map.center().z(), 1e-9);
+        assertEquals(settings().borderRadius(), map.borderRadius());
+        assertTrue(map.fieldChests().isEmpty(), "as ruínas surgem com o terreno (RuinPopulator)");
     }
 
     @Test

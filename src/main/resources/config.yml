@@ -1,14 +1,15 @@
 # Laboon Battle Royale
-# Cada sala gera um mundo novo (biomas vanilla, cavernas com minérios, ruínas, Cornucópia no centro e a arena do
-# deathmatch) e apaga o mundo quando a partida termina.
+config-version: 2             # não mude: versões antigas do arquivo são trocadas pela nova (o antigo vira config.yml.old)
+# Cada sala gera um mundo novo de 2000x2000 blocos com o centro em 0,0 (biomas, cavernas com minérios, ruínas,
+# Cornucópia no centro e a arena do deathmatch) e apaga o mundo quando a partida termina.
 #
 # Ordem da partida (tempos contados a partir da abertura das jaulas, em "events"):
 #   jaulas em círculo em volta da Cornucópia -> contagem -> jaulas abrem
 #   0:00  banho de sangue (PvP ligado)
 #   2:00  pvp-off: mineração, sem PvP
 #   12:00 pvp-on: PvP de volta (+ refill dos baús)
-#   15:00 border: a borda do mundo começa a fechar
-#   22:00 deathmatch: sobreviventes vão para a arena (ou antes, quando restarem "deathmatch.players")
+#   15:00 border: a borda começa a fechar (de 1000 blocos até o raio final, em etapas, em 12 minutos)
+#   27:00 deathmatch: sobreviventes vão para a arena (ou antes, quando restarem "deathmatch.players")
 #   o deathmatch dura "deathmatch.duration"; se ninguém vencer até lá, ganha quem tiver mais abates/vida
 
 # ---------------------------------------------------------------- modos
@@ -32,8 +33,8 @@ modes:
       pvp-on: 720
       refill: 720
       border: 900
-      deathmatch: 1320
-      end: 1500
+      deathmatch: 1620
+      end: 1800
       warnings: [60, 30, 10, 5]
   duplas:
     enabled: false              # ligue quando quiser o modo em duplas
@@ -54,18 +55,18 @@ modes:
       pvp-on: 720
       refill: 720
       border: 900
-      deathmatch: 1320
-      end: 1500
+      deathmatch: 1620
+      end: 1800
       warnings: [60, 30, 10, 5]
 
 # ---------------------------------------------------------------- borda (fase 4)
 # Borda redonda em volta da área (parede de faixas: ciano parada, vermelha fechando). O raio inicial é o do mapa
 # (world.border-radius). A borda quadrada do Minecraft fica bem mais longe, sem dano, só como limite do mundo.
 border:
-  shrink-seconds: 420           # tempo para a borda ir do tamanho do mapa até o raio final (pausas incluídas)
+  shrink-seconds: 720           # tempo para a borda ir do tamanho do mapa até o raio final (pausas incluídas)
   final-radius: 25
   stages: 4                     # fecha em etapas: anda um trecho, para, anda de novo...
-  pause-seconds: 30             # quanto tempo fica parada entre uma etapa e a próxima
+  pause-seconds: 45             # quanto tempo fica parada entre uma etapa e a próxima
   damage: 1.0                   # dano por segundo por bloco fora da borda
   buffer: 1.0                   # blocos fora da borda sem dano
   warning-distance: 12          # (não usado pela borda redonda)
@@ -82,14 +83,15 @@ deathmatch:
 # ---------------------------------------------------------------- mundo gerado
 world:
   folder-prefix: br_
-  border-radius: 160            # metade do lado do mapa jogável (160 = 320x320 blocos)
-  pregen-margin: 32             # chunks gerados além da borda (vista bonita na beirada)
-  center-search: 40             # pontos testados para achar um centro fora de oceano/rio
+  border-radius: 1000           # blocos do centro (0,0) até a borda para cada lado: mapa de 2000x2000
+  pregen-radius: 80             # só o centro é gerado antes da partida; o resto do mapa é gerado durante o jogo
+  seed-attempts: 6              # sementes testadas: fica a primeira com o centro em terra e pouco oceano
+  generator: ""                 # gerador de outro plugin, como no bukkit.yml (ex.: "Terra:OVERWORLD"); vazio = o próprio
   flat-radius: 22               # área aplainada em volta da Cornucópia
   cage-radius: 15               # raio mínimo do círculo de jaulas
   cornucopia-chests: 12
-  surface-ruins: 16             # casas, torres e altares com baús espalhados pelo mapa
-  cave-ruins: 10                # acampamentos com baú dentro das cavernas
+  surface-ruins: 2.0            # casas, torres e altares com baús, a cada 100 chunks (~240 num mapa de 1000)
+  cave-ruins: 1.2               # acampamentos com baú dentro das cavernas, a cada 100 chunks (~150)
   deathmatch:
     radius: 18
     distance: 220               # distância da arena até a borda do mapa

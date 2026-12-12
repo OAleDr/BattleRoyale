@@ -40,11 +40,12 @@ class DefaultConfigTest {
         assertEquals(120, solo.timeline().secondOf(TimelineEvent.PVP_OFF).orElseThrow());
         assertEquals(720, solo.timeline().secondOf(TimelineEvent.PVP_ON).orElseThrow());
         assertEquals(900, solo.timeline().secondOf(TimelineEvent.BORDER).orElseThrow());
-        assertEquals(1320, solo.timeline().secondOf(TimelineEvent.DEATHMATCH).orElseThrow());
+        assertEquals(1620, solo.timeline().secondOf(TimelineEvent.DEATHMATCH).orElseThrow());
         assertTrue(solo.timeline().secondOf(TimelineEvent.BORDER).orElseThrow() + solo.border().shrinkSeconds()
                 <= solo.timeline().secondOf(TimelineEvent.DEATHMATCH).orElseThrow(), "a borda termina antes do deathmatch");
         assertEquals(Difficulty.NORMAL, cfg.rooms().difficulty());
-        assertEquals(160, cfg.world().borderRadius());
+        assertEquals(1000, cfg.world().borderRadius(), "mapa de 2000x2000 com centro em 0,0");
+        assertEquals("", cfg.world().generator(), "gerador próprio por padrão");
         assertTrue(cfg.world().ores().enabled());
     }
 

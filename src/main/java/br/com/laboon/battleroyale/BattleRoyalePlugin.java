@@ -121,6 +121,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
 
     private void start() {
         Keys.init(this);
+        upgradeConfig();
         for (String f : FILES) if (!new File(getDataFolder(), f).exists()) saveResource(f, false);
         List<String> issues = loadConfigs();
         YamlConfiguration main = yaml("config.yml");
@@ -236,6 +237,29 @@ public class BattleRoyalePlugin extends JavaPlugin {
         items.set(new ItemFactory(getLogger(), Map.of()));
         lobbyItems.set(new LobbyItems(yaml("config.yml").getConfigurationSection("lobby-items")));
         return issues;
+    }
+
+    /** Versão atual do config.yml embutido ({@code config-version}). */
+    static final int CONFIG_VERSION = 2;
+
+    /**
+     * config.yml de uma versão antiga (sem {@code config-version} ou menor que {@link #CONFIG_VERSION}): vai para
+     * config.yml.old e o novo é escrito (v2: mapa de 1000 blocos a partir do 0,0 e a linha do tempo dele).
+     */
+    private void upgradeConfig() {
+        File file = new File(getDataFolder(), "config.yml");
+        if (!file.exists()) return;
+        int version = YamlConfiguration.loadConfiguration(file).getInt("config-version", 1);
+        if (version >= CONFIG_VERSION) return;
+        File old = new File(getDataFolder(), "config.yml.old");
+        try {
+            java.nio.file.Files.move(file.toPath(), old.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            saveResource("config.yml", false);
+            getLogger().warning("config.yml da versão " + version + " trocado pelo novo (versão " + CONFIG_VERSION
+                    + "); o antigo ficou em config.yml.old");
+        } catch (java.io.IOException e) {
+            getLogger().log(java.util.logging.Level.WARNING, "Não foi possível atualizar o config.yml", e);
+        }
     }
 
     private YamlConfiguration yaml(String file) {

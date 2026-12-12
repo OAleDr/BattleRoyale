@@ -2,6 +2,7 @@ package br.com.laboon.battleroyale.loot;
 
 import br.com.laboon.battleroyale.item.ItemFactory;
 import br.com.laboon.battleroyale.map.ChestPoint;
+import br.com.laboon.battleroyale.world.LazyChests;
 import br.com.laboon.battleroyale.map.Island;
 import br.com.laboon.battleroyale.map.BrMap;
 import org.bukkit.Material;
@@ -133,7 +134,39 @@ public final class ChestService {
     }
 
     public boolean isMapChest(Block block) {
-        return block.getWorld().equals(world) && map.chestAt(block.getX(), block.getY(), block.getZ()).isPresent();
+        if (!block.getWorld().equals(world)) return false;
+        return map.chestAt(block.getX(), block.getY(), block.getZ()).isPresent()
+                || LazyChests.INSTANCE.contains(world.getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    /**
+     * Baú de ruína aberto pela primeira vez (o bloco e os vizinhos, por causa dos baús duplos): recebe o loot de
+     * baú do mapa da fase atual. Os baús das ruínas surgem com o terreno, então não entram no {@link #fill}.
+     *
+     * @return quantos baús foram abastecidos agora (0 se já tinham sido abertos)
+     */
+    public int fillRuinChest(Block block, LootPhase phase) {
+        if (!block.getWorld().equals(world)) return 0;
+        int filled = 0;
+        for (int[] d : new int[][]{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            Block b = block.getRelative(d[0], 0, d[1]);
+            if (!LazyChests.INSTANCE.take(world.getName(), b.getX(), b.getY(), b.getZ())) continue;
+            Optional<LootTable> table = tables.find(lootPrefix, ChestType.FIELD, phase);
+            if (table.isEmpty()) {
+                logger.warning("Tabela de loot ausente: " + LootTables.id(lootPrefix, ChestType.FIELD, phase) + " (baú de ruína vazio)");
+                return filled;
+            }
+            String id = "ruin_chest_" + b.getX() + "_" + b.getY() + "_" + b.getZ();
+            long chestSeed = LootGenerator.seed(seed, id, phase);
+            List<LootDrop> drops = generator.group(table.get(), ChestType.FIELD, modeId, List.of(chestSeed), state).get(0);
+            BlockState st = b.getState();
+            if (!(st instanceof Container)) continue;
+            Inventory inv = st instanceof Chest chest ? chest.getBlockInventory() : ((Container) st).getInventory();
+            inv.clear();
+            place(inv, drops, new Random(chestSeed ^ 0x5DEECE66DL));
+            filled++;
+        }
+        return filled;
     }
 
     private static boolean empty(ItemStack i) {

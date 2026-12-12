@@ -194,6 +194,9 @@ public final class BrGame {
     public int refills() { return refills; }
     public CageService cages() { return cages; }
     public Optional<ChestService> chests() { return Optional.ofNullable(chests); }
+
+    /** Fase do loot agora: a dos baús de ruína abertos pela primeira vez (depois do refill, a tabela de refill). */
+    public LootPhase lootPhase() { return refills > 0 ? LootPhase.REFILL : LootPhase.INITIAL; }
     public boolean disposed() { return disposed; }
 
     public World world() {

@@ -50,7 +50,15 @@ public final class InteractionListener implements Listener {
             }
             return;
         }
-        if (!guard.playing(g, p)) event.setCancelled(true);
+        if (!guard.playing(g, p)) {
+            event.setCancelled(true);
+            return;
+        }
+        // baú de ruína: o loot entra no clique, antes de o baú abrir
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.getClickedBlock() != null
+                && event.getClickedBlock().getState() instanceof org.bukkit.block.Container) {
+            g.chests().ifPresent(c -> c.fillRuinChest(event.getClickedBlock(), g.lootPhase()));
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -68,7 +76,9 @@ public final class InteractionListener implements Listener {
                 return;
             }
             org.bukkit.Location at = event.getInventory().getLocation();
-            if (at != null && g.chests().map(c -> c.isMapChest(at.getBlock())).orElse(false)) g.openedChest(p.getUniqueId());
+            if (at == null) return;
+            g.chests().ifPresent(c -> c.fillRuinChest(at.getBlock(), g.lootPhase())); // baú de ruína: loot na 1ª abertura
+            if (g.chests().map(c -> c.isMapChest(at.getBlock())).orElse(false)) g.openedChest(p.getUniqueId());
         });
     }
 

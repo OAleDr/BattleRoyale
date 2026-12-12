@@ -9,6 +9,8 @@ import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.block.Biome;
 import org.bukkit.generator.BiomeProvider;
+import org.bukkit.generator.BlockPopulator;
+import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.Plugin;
 
 import java.io.File;
@@ -21,7 +23,6 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -30,15 +31,21 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 
 /**
- * Cria o mundo de uma sala: semente aleatória, terreno vanilla ({@link BrChunkGenerator}), centro escolhido longe
- * de oceano e rio, área jogável gerada antes (fora da thread principal) e, por fim, a Cornucópia, as jaulas, as
- * ruínas e a arena ({@link MapBuilder}). No fim da partida o mundo é descarregado e a pasta apagada.
+ * Cria o mundo de uma sala: centro fixo em (0,0) e mapa de {@code border-radius} blocos para cada lado. Testa algumas
+ * sementes e fica com a primeira que tem o centro em terra e pouco oceano em volta (só consulta os biomas, sem gerar
+ * chunks). Antes da partida gera apenas o centro e a arena do deathmatch e constrói a Cornucópia, as jaulas e a arena
+ * ({@link MapBuilder}); o resto do mapa, com as ruínas ({@link RuinPopulator}), é gerado conforme os jogadores andam,
+ * como nos mapas de HG antigos. No fim da partida o mundo é descarregado e a pasta apagada.
  */
 public final class WorldFactory {
+
+    /** Fração de água (oceano, rio, praia) aceita no mapa sem testar outra semente. */
+    static final double GOOD_WATER = 0.30;
 
     private final Plugin plugin;
     private final Supplier<WorldSettings> settings;
     private final Supplier<Difficulty> difficulty;
+    private boolean warnedGenerator;
 
     public WorldFactory(Plugin plugin, Supplier<WorldSettings> settings, Supplier<Difficulty> difficulty) {
         this.plugin = plugin;
@@ -56,47 +63,100 @@ public final class WorldFactory {
         CompletableFuture<BrMap> result = new CompletableFuture<>();
         onMain(() -> {
             WorldSettings s = settings.get();
-            long seed = ThreadLocalRandom.current().nextLong();
-            String name = s.prefix() + roomId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_") + "_"
-                    + Long.toHexString(seed & 0xFFFFL);
-            World world;
+            long started = System.currentTimeMillis();
+            World world = null;
+            double water = 1;
+            int attempts = 0;
             try {
-                world = new WorldCreator(name).seed(seed).environment(World.Environment.NORMAL)
-                        .generator(new BrChunkGenerator(s.ores())).generateStructures(false)
-                        .createWorld();
+                for (int i = 0; i < s.seedAttempts(); i++) {
+                    long seed = ThreadLocalRandom.current().nextLong();
+                    World candidate = createWorld(roomId, seed, s);
+                    attempts++;
+                    double score = waterScore(candidate, s);
+                    if (world == null || score < water) {
+                        if (world != null) discard(world);
+                        world = candidate;
+                        water = score;
+                    } else {
+                        discard(candidate);
+                    }
+                    if (water <= GOOD_WATER) break;
+                }
             } catch (RuntimeException e) {
+                if (world != null) discard(world);
                 result.completeExceptionally(e);
                 return;
             }
-            if (world == null) {
-                result.completeExceptionally(new IllegalStateException("O servidor não criou o mundo " + name));
-                return;
-            }
-            prepare(world);
-            int[] center = findCenter(world, s, new Random(seed));
-            long started = System.currentTimeMillis();
-            pregenerate(world, center, s).whenComplete((ok, error) -> onMain(() -> {
+            World chosen = world;
+            long seed = chosen.getSeed();
+            prepare(chosen);
+            int tries = attempts;
+            double share = water;
+            pregenerate(chosen, s).whenComplete((ok, error) -> onMain(() -> {
                 if (error != null) {
-                    discard(world);
+                    discard(chosen);
                     result.completeExceptionally(error);
                     return;
                 }
                 try {
-                    BrMap map = new MapBuilder(Blocks.of(world), s, seed).build(world.getName(), seed, center[0], center[1],
-                            players, teamSize);
+                    BrMap map = new MapBuilder(Blocks.of(chosen), s, seed).build(chosen.getName(), seed, 0, 0, players, teamSize);
                     // construção feita: os chunks podem descarregar (são salvos na pasta da sala, apagada no fim)
-                    untick(world);
-                    plugin.getLogger().info("[Mundo] " + name + " pronto em " + (System.currentTimeMillis() - started)
-                            + " ms (semente " + seed + ", centro " + center[0] + "," + center[1] + ", "
-                            + map.middleChests().size() + " baús na Cornucópia, " + map.fieldChests().size() + " pelo mapa)");
+                    untick(chosen);
+                    plugin.getLogger().info("[Mundo] " + chosen.getName() + " pronto em " + (System.currentTimeMillis() - started)
+                            + " ms (semente " + seed + ", " + tries + " semente(s) testada(s), "
+                            + Math.round(share * 100) + "% de água, mapa de " + 2 * s.borderRadius() + "x" + 2 * s.borderRadius()
+                            + " com centro em 0,0, " + map.middleChests().size() + " baús na Cornucópia)");
                     result.complete(map);
                 } catch (RuntimeException e) {
-                    discard(world);
+                    discard(chosen);
                     result.completeExceptionally(e);
                 }
             }));
         });
         return result;
+    }
+
+    private World createWorld(String roomId, long seed, WorldSettings s) {
+        String name = s.prefix() + roomId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_") + "_"
+                + Long.toHexString(seed & 0xFFFFL);
+        List<BlockPopulator> extra = populators(s);
+        ChunkGenerator external = external(name, s);
+        WorldCreator creator = new WorldCreator(name).seed(seed).environment(World.Environment.NORMAL)
+                .generateStructures(false).generator(external != null ? external : new BrChunkGenerator(extra));
+        World world = creator.createWorld();
+        if (world == null) throw new IllegalStateException("O servidor não criou o mundo " + name);
+        if (external != null) {
+            try {
+                world.getPopulators().addAll(extra); // minérios extras e ruínas também no gerador do outro plugin
+            } catch (RuntimeException | LinkageError e) {
+                plugin.getLogger().log(Level.WARNING, "[Mundo] não foi possível juntar as ruínas ao gerador " + s.generator(), e);
+            }
+        }
+        return world;
+    }
+
+    private List<BlockPopulator> populators(WorldSettings s) {
+        List<BlockPopulator> list = new ArrayList<>();
+        if (s.ores().enabled()) list.add(new OrePopulator(s.ores()));
+        list.add(new RuinPopulator(s.borderRadius(), s.ruinKeepOut(), s.surfaceRuins(), s.caveRuins(), LazyChests.INSTANCE));
+        return list;
+    }
+
+    /** Gerador de outro plugin ({@code world.generator}), ou null para usar o próprio. */
+    private ChunkGenerator external(String world, WorldSettings s) {
+        if (s.generator().isEmpty()) return null;
+        ChunkGenerator generator;
+        try {
+            generator = WorldCreator.getGeneratorForName(world, s.generator(), Bukkit.getConsoleSender());
+        } catch (RuntimeException | LinkageError e) {
+            generator = null;
+        }
+        if (generator == null && !warnedGenerator) {
+            warnedGenerator = true;
+            plugin.getLogger().warning("[Mundo] gerador \"" + s.generator() + "\" indisponível (plugin instalado?); usando o "
+                    + "gerador próprio do Battle Royale");
+        }
+        return generator;
     }
 
     private void prepare(World world) {
@@ -115,38 +175,35 @@ public final class WorldFactory {
     }
 
     /**
-     * Centro com menos água: testa vários lugares e conta, numa grade em volta de cada um, quantos pontos caem em
-     * oceano, rio ou praia (picos altos contam meio). Só consulta o gerador de biomas, sem gerar chunk nenhum.
+     * Fração de água do mapa: uma grade de pontos em volta do centro que caem em oceano, rio ou praia (picos altos
+     * contam meio). O centro pesa mais e, se for água, a semente é a pior possível. Só consulta o gerador de biomas.
      */
-    static int[] findCenter(World world, WorldSettings s, Random random) {
+    static double waterScore(World world, WorldSettings s) {
         BiomeProvider biomes;
         try {
-            biomes = world.vanillaBiomeProvider();
+            biomes = world.getBiomeProvider();
+            if (biomes == null) biomes = world.vanillaBiomeProvider();
         } catch (RuntimeException | LinkageError e) {
-            return new int[]{0, 0}; // servidor sem o gerador vanilla (testes): centro na origem
+            return 0; // servidor sem o gerador vanilla (testes): qualquer semente serve
         }
-        int[] best = {0, 0};
-        double bestScore = Double.MAX_VALUE;
-        int reach = s.borderRadius();
-        for (int i = 0; i < s.centerSearch(); i++) {
-            int x = i == 0 ? 0 : random.nextInt(8001) - 4000, z = i == 0 ? 0 : random.nextInt(8001) - 4000;
+        try {
+            if (weight(biomes.getBiome(world, 0, 64, 0)) >= 1) return 1;
+            int reach = s.borderRadius(), step = Math.max(16, reach / 8);
             double score = 0;
             int samples = 0;
-            for (int dx = -reach; dx <= reach; dx += reach / 5) {
-                for (int dz = -reach; dz <= reach; dz += reach / 5) {
-                    score += weight(biomes.getBiome(world, x + dx, 64, z + dz));
+            for (int dx = -reach; dx <= reach; dx += step) {
+                for (int dz = -reach; dz <= reach; dz += step) {
+                    if ((long) dx * dx + (long) dz * dz > (long) reach * reach) continue; // a borda é redonda
+                    score += weight(biomes.getBiome(world, dx, 64, dz));
                     samples++;
                 }
             }
-            // o centro pesa mais: a Cornucópia nunca fica num lago
-            score = score / samples + 2 * weight(biomes.getBiome(world, x, 64, z));
-            if (score < bestScore) {
-                bestScore = score;
-                best = new int[]{x, z};
-            }
-            if (score <= 0.03) break;
+            double near = 0;
+            for (int[] d : new int[][]{{48, 0}, {-48, 0}, {0, 48}, {0, -48}}) near += weight(biomes.getBiome(world, d[0], 64, d[1]));
+            return Math.min(1, score / Math.max(1, samples) + near / 8);
+        } catch (RuntimeException | LinkageError e) {
+            return 0;
         }
-        return best;
     }
 
     static double weight(Biome biome) {
@@ -157,17 +214,16 @@ public final class WorldFactory {
     }
 
     /**
-     * Gera os chunks da área jogável e da arena do deathmatch antes da partida (ninguém espera chunk gerando no meio
-     * da luta). Ficam presos por tickets só até a construção da Cornucópia, das ruínas e da arena terminar.
+     * Gera, antes da partida, só o centro (Cornucópia, jaulas e arredores) e a arena do deathmatch. Os chunks ficam
+     * presos por tickets até a construção terminar; o resto do mapa é gerado durante o jogo.
      */
-    private CompletableFuture<Void> pregenerate(World world, int[] center, WorldSettings s) {
+    private CompletableFuture<Void> pregenerate(World world, WorldSettings s) {
         List<int[]> chunks = new ArrayList<>();
-        int radius = MapBuilder.playChunkRadius(s);
-        int ccx = center[0] >> 4, ccz = center[1] >> 4;
-        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) chunks.add(new int[]{ccx + x, ccz + z});
-        int ax = (center[0] + s.borderRadius() + s.deathmatchDistance()) >> 4;
+        int radius = MapBuilder.centerChunkRadius(s);
+        for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) chunks.add(new int[]{x, z});
+        int ax = (s.borderRadius() + s.deathmatchDistance()) >> 4;
         int ar = s.deathmatchRadius() / 16 + 2;
-        for (int x = -ar; x <= ar; x++) for (int z = -ar; z <= ar; z++) chunks.add(new int[]{ax + x, ccz + z});
+        for (int x = -ar; x <= ar; x++) for (int z = -ar; z <= ar; z++) chunks.add(new int[]{ax + x, z});
         CompletableFuture<Void> done = new CompletableFuture<>();
         AtomicInteger left = new AtomicInteger(chunks.size());
         for (int[] c : chunks) {
@@ -188,6 +244,7 @@ public final class WorldFactory {
     public void discard(World world) {
         if (world == null) return;
         String name = world.getName();
+        LazyChests.INSTANCE.forget(name);
         File folder;
         try {
             folder = world.getWorldFolder();

@@ -6,7 +6,6 @@ import br.com.laboon.battleroyale.map.ChestPoint;
 import br.com.laboon.battleroyale.map.Island;
 import br.com.laboon.game.geometry.Coordinate;
 import org.bukkit.Material;
-import org.bukkit.Tag;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -20,8 +19,7 @@ import java.util.UUID;
  * <ul>
  *     <li>aplaina o centro e constrói a <b>Cornucópia</b> (chifre dourado com os baús na frente);</li>
  *     <li>marca as <b>jaulas</b> num círculo em volta dela, viradas para o centro;</li>
- *     <li>espalha <b>ruínas</b> pela superfície (casa, torre e altar, com baús) e <b>acampamentos de mineiro</b>
- *     dentro das cavernas;</li>
+ *     <li>(as <b>ruínas</b> e os <b>acampamentos</b> com baús surgem conforme o mapa é gerado: {@link RuinPopulator});</li>
  *     <li>constrói a <b>arena do deathmatch</b> flutuando longe da área de jogo.</li>
  * </ul>
  * Tudo é determinístico pela semente: a mesma semente gera o mesmo mapa (é o que os testes conferem).
@@ -31,14 +29,11 @@ public final class MapBuilder {
     private static final Set<Material> SURFACE = Set.of(Material.GRASS_BLOCK, Material.SAND, Material.RED_SAND,
             Material.SNOW_BLOCK, Material.PODZOL, Material.MYCELIUM, Material.COARSE_DIRT, Material.MUD,
             Material.TERRACOTTA, Material.DIRT, Material.GRAVEL, Material.MOSS_BLOCK, Material.ROOTED_DIRT);
-    private static final Material[] WALL = {Material.STONE_BRICKS, Material.STONE_BRICKS, Material.MOSSY_STONE_BRICKS,
-            Material.CRACKED_STONE_BRICKS, Material.COBBLESTONE, Material.MOSSY_COBBLESTONE};
 
     private final Blocks w;
     private final WorldSettings s;
     private final Random rnd;
-    private final List<int[]> taken = new ArrayList<>();
-    private final List<ChestPoint> field = new ArrayList<>();
+    private final List<ChestPoint> field = new ArrayList<>(); // baús das ruínas: gerados com o terreno (RuinPopulator)
     private int cx;
     private int cz;
 
@@ -61,9 +56,6 @@ public final class MapBuilder {
         flatten(y0);
         List<ChestPoint> middle = cornucopia(y0);
         List<Island> islands = cages(y0, Math.max(teamSize, players - players % teamSize), teamSize);
-        taken.add(new int[]{cx, cz, s.flatRadius() + 14});
-        for (int i = 0; i < s.surfaceRuins(); i++) surfaceRuin();
-        for (int i = 0; i < s.caveRuins(); i++) caveRuin();
         int dmX = cx + s.borderRadius() + s.deathmatchDistance();
         int dmY = Math.min(w.maxY() - 25, Math.max(140, y0 + 100)); // teto da arena (y+22) dentro do mundo
         List<Coordinate> dmSpawns = deathmatch(dmX, dmY, cz, Math.max(2, players));
@@ -76,9 +68,9 @@ public final class MapBuilder {
                 new Coordinate(dmX + 0.5, dmY + 1, cz + 0.5), s.deathmatchRadius(), dmSpawns);
     }
 
-    /** Quantos chunks em volta do centro precisam existir antes de {@link #build} (área jogável + margem). */
-    public static int playChunkRadius(WorldSettings s) {
-        return (s.borderRadius() + s.pregenMargin()) / 16 + 1;
+    /** Quantos chunks em volta do centro precisam existir antes de {@link #build} (Cornucópia, jaulas e rampa). */
+    public static int centerChunkRadius(WorldSettings s) {
+        return Math.max(s.flatRadius() + 8, s.pregenRadius()) / 16 + 1;
     }
 
     // ------------------------------------------------------------------ centro
@@ -203,182 +195,6 @@ public final class MapBuilder {
             islands.add(new Island(slot, spawns, List.of(), List.of()));
         }
         return islands;
-    }
-
-    // ------------------------------------------------------------------ ruínas da superfície
-
-    private void surfaceRuin() {
-        for (int attempt = 0; attempt < 40; attempt++) {
-            int limit = s.borderRadius() - 12;
-            int x = cx + rnd.nextInt(2 * limit + 1) - limit, z = cz + rnd.nextInt(2 * limit + 1) - limit;
-            if (!free(x, z, 22)) continue;
-            int top = w.surface(x, z);
-            Material at = w.get(x, top, z);
-            if (at == Material.WATER || at == Material.LAVA || Tag.ICE.isTagged(at)) continue;
-            int g = w.ground(x, z);
-            if (Math.abs(w.ground(x + 4, z + 4) - g) > 4 || Math.abs(w.ground(x - 4, z - 4) - g) > 4
-                    || Math.abs(w.ground(x + 4, z - 4) - g) > 4 || Math.abs(w.ground(x - 4, z + 4) - g) > 4) continue;
-            taken.add(new int[]{x, z, 22});
-            switch (rnd.nextInt(3)) {
-                case 0 -> house(x, g, z);
-                case 1 -> tower(x, g, z);
-                default -> altar(x, g, z);
-            }
-            return;
-        }
-    }
-
-    private boolean free(int x, int z, int radius) {
-        for (int[] t : taken) {
-            long dx = t[0] - x, dz = t[1] - z, r = t[2] + radius;
-            if (dx * dx + dz * dz < r * r) return false;
-        }
-        return true;
-    }
-
-    /** Casa em ruínas: piso de pedregulho, paredes quebradas com cantos de tronco e restos de telhado. */
-    private void house(int x, int g, int z) {
-        foundation(x, g, z, 3, Material.COBBLESTONE);
-        int door = rnd.nextInt(4);
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
-                boolean edge = Math.abs(dx) == 3 || Math.abs(dz) == 3;
-                boolean corner = Math.abs(dx) == 3 && Math.abs(dz) == 3;
-                w.set(x + dx, g, z + dz, rnd.nextInt(3) == 0 ? Material.MOSSY_COBBLESTONE : Material.COBBLESTONE);
-                if (!edge) {
-                    if (rnd.nextInt(9) == 0) w.set(x + dx, g + 4, z + dz, Material.OAK_SLAB);
-                    continue;
-                }
-                boolean doorway = switch (door) {
-                    case 0 -> dz == -3 && dx == 0;
-                    case 1 -> dz == 3 && dx == 0;
-                    case 2 -> dx == -3 && dz == 0;
-                    default -> dx == 3 && dz == 0;
-                };
-                int h = corner ? 4 + rnd.nextInt(2) : doorway ? 0 : rnd.nextInt(5);
-                for (int y = 1; y <= h; y++) {
-                    w.set(x + dx, g + y, z + dz, corner ? Material.OAK_LOG : WALL[rnd.nextInt(WALL.length)]);
-                }
-                if (!corner && h >= 2 && rnd.nextInt(4) == 0) w.set(x + dx, g + 2, z + dz, Material.AIR); // janela
-            }
-        }
-        if (rnd.nextBoolean()) w.set(x + 2, g + 1, z + 2, Material.COBWEB);
-        w.set(x - 2, g + 1, z - 2, Material.CRAFTING_TABLE);
-        field.add(chest(x + (rnd.nextBoolean() ? 1 : -1), g + 1, z + (rnd.nextBoolean() ? 1 : -1), ChestType.FIELD, field.size() + 1));
-    }
-
-    /** Torre caída: anel de pedra com alturas irregulares, entulho em volta e baú no térreo. */
-    private void tower(int x, int g, int z) {
-        foundation(x, g, z, 3, Material.STONE_BRICKS);
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
-                double d = Math.sqrt(dx * dx + dz * dz);
-                if (d > 3.4) continue;
-                if (d <= 2.4) {
-                    w.set(x + dx, g, z + dz, rnd.nextInt(4) == 0 ? Material.MOSSY_STONE_BRICKS : Material.STONE_BRICKS);
-                    continue;
-                }
-                double angle = Math.atan2(dz, dx);
-                int h = (int) Math.max(1, 3 + 6 * Math.sin(angle * 1.3 + 1) + rnd.nextInt(3));
-                for (int y = 0; y <= h; y++) w.set(x + dx, g + y, z + dz, WALL[rnd.nextInt(WALL.length)]);
-            }
-        }
-        w.set(x + 3, g + 1, z, Material.AIR);
-        w.set(x + 3, g + 2, z, Material.AIR);
-        for (int i = 0; i < 6; i++) {
-            int ex = x + rnd.nextInt(11) - 5, ez = z + rnd.nextInt(11) - 5;
-            if (Math.abs(ex - x) <= 3 && Math.abs(ez - z) <= 3) continue;
-            int ey = w.ground(ex, ez);
-            if (Math.abs(ey - g) <= 3) w.set(ex, ey + 1, ez, rnd.nextBoolean() ? Material.MOSSY_COBBLESTONE : Material.COBBLESTONE_SLAB);
-        }
-        w.set(x - 1, g + 1, z + 1, Material.COBWEB);
-        field.add(chest(x, g + 1, z, ChestType.FIELD, field.size() + 1));
-    }
-
-    /** Altar: plataforma elevada com quatro pilares, lanternas e um ou dois baús. */
-    private void altar(int x, int g, int z) {
-        foundation(x, g, z, 3, Material.STONE_BRICKS);
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) {
-                boolean rim = Math.abs(dx) == 3 || Math.abs(dz) == 3;
-                w.set(x + dx, g, z + dz, rim ? Material.STONE_BRICKS : Material.POLISHED_ANDESITE);
-                if (rim) w.set(x + dx, g + 1, z + dz, Material.STONE_BRICK_SLAB);
-            }
-        }
-        for (int[] c : new int[][]{{2, 2}, {-2, 2}, {2, -2}, {-2, -2}}) {
-            int h = 2 + rnd.nextInt(3);
-            for (int y = 1; y <= h; y++) w.set(x + c[0], g + y, z + c[1], y == h ? Material.CHISELED_STONE_BRICKS : Material.STONE_BRICKS);
-            if (rnd.nextInt(3) > 0) w.set(x + c[0], g + h + 1, z + c[1], Material.LANTERN);
-        }
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) w.set(x + dx, g + 1, z + dz, Material.AIR);
-        field.add(chest(x, g + 1, z, ChestType.FIELD, field.size() + 1));
-        if (rnd.nextInt(3) == 0) field.add(chest(x + 1, g + 1, z, ChestType.FIELD, field.size() + 1));
-    }
-
-    /** Piso nivelado: limpa o que estiver em cima e preenche o vão até o chão (nada flutuando). */
-    private void foundation(int x, int g, int z, int half, Material fill) {
-        for (int dx = -half - 1; dx <= half + 1; dx++) {
-            for (int dz = -half - 1; dz <= half + 1; dz++) {
-                for (int y = g + 1; y <= g + 12 && y <= w.maxY(); y++) {
-                    Material m = w.get(x + dx, y, z + dz);
-                    if (m != Material.AIR) w.set(x + dx, y, z + dz, Material.AIR);
-                }
-                if (Math.abs(dx) > half || Math.abs(dz) > half) continue;
-                for (int y = g - 1; y > g - 10 && y > w.minY(); y--) {
-                    Material m = w.get(x + dx, y, z + dz);
-                    if (m.isSolid() && !Tag.LEAVES.isTagged(m)) break;
-                    w.set(x + dx, y, z + dz, fill);
-                }
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------ cavernas
-
-    /** Acampamento de mineiro numa caverna: piso de tábuas, escoras, trilho, teia e um baú. */
-    private void caveRuin() {
-        for (int attempt = 0; attempt < 60; attempt++) {
-            int limit = s.borderRadius() - 10;
-            int x = cx + rnd.nextInt(2 * limit + 1) - limit, z = cz + rnd.nextInt(2 * limit + 1) - limit;
-            if (!free(x, z, 12)) continue;
-            int top = Math.min(w.ground(x, z) - 8, 50);
-            for (int y = top; y > w.minY() + 6; y--) {
-                if (!cave(x, y, z)) continue;
-                taken.add(new int[]{x, z, 12});
-                camp(x, y, z);
-                return;
-            }
-        }
-    }
-
-    private boolean cave(int x, int y, int z) {
-        Material floor = w.get(x, y - 1, z);
-        if (!floor.isSolid() || floor == Material.BEDROCK) return false;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int dy = 0; dy <= 2; dy++) {
-                    Material m = w.get(x + dx, y + dy, z + dz);
-                    if (m != Material.CAVE_AIR && m != Material.AIR) return false;
-                }
-                Material f = w.get(x + dx, y - 1, z + dz);
-                if (f == Material.WATER || f == Material.LAVA || f.isAir()) return false;
-            }
-        }
-        return true;
-    }
-
-    private void camp(int x, int y, int z) {
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) w.set(x + dx, y - 1, z + dz, Material.OAK_PLANKS);
-        for (int dx : new int[]{-1, 1}) {
-            w.set(x + dx, y, z - 1, Material.OAK_FENCE);
-            w.set(x + dx, y + 1, z - 1, Material.OAK_FENCE);
-        }
-        w.set(x - 1, y + 2, z - 1, Material.OAK_PLANKS);
-        w.set(x, y + 2, z - 1, Material.OAK_PLANKS);
-        w.set(x + 1, y + 2, z - 1, Material.OAK_PLANKS);
-        w.set(x + 1, y, z + 1, Material.LANTERN);
-        w.set(x - 1, y, z + 1, rnd.nextBoolean() ? Material.RAIL : Material.COBWEB);
-        field.add(chest(x, y, z, ChestType.FIELD, field.size() + 1));
     }
 
     // ------------------------------------------------------------------ deathmatch
