@@ -199,9 +199,13 @@ public final class BrCommand implements TabExecutor {
         }
     }
 
+    /** Segundos na ilha de espera antes de a partida do {@code /br test} começar (dá tempo de usar o baú). */
+    static final int TEST_DELAY = 20;
+
     /**
-     * Partida de teste: abre uma sala nova (mundo gerado na hora), põe você dentro e já começa. Com {@code kit}
-     * ({@code /br test}), você recebe todos os itens especiais quando as jaulas abrem.
+     * Partida de teste: abre uma sala nova (mundo gerado na hora) e põe você dentro. Com {@code kit} ({@code /br test})
+     * você fica {@value #TEST_DELAY} s na ilha de espera, com o baú de jaulas e gliders, e recebe todos os itens
+     * especiais quando as jaulas abrem; {@code /br iniciar} na sala começa na hora. Sem {@code kit} começa já.
      */
     private void startTest(Player p, String modeId, boolean kit) {
         Optional<BrMode> mode = modeId == null ? Optional.of(rooms.defaultMode()) : rooms.mode(modeId);
@@ -254,11 +258,36 @@ public final class BrCommand implements TabExecutor {
             p.sendMessage(Text.parse("<red>Não foi possível entrar na sala " + game.roomId() + "."));
             return;
         }
-        if (kit) game.giveTestKitOnStart(p.getUniqueId());
-        game.forceStart();
-        p.sendMessage(Text.parse("<green>Partida de teste iniciada <gray>(sala " + game.roomId()
-                + "). Use <yellow>/br pular<gray> para avançar as fases."
-                + (kit ? " Os itens especiais chegam quando as jaulas abrirem." : "")));
+        if (!kit) {
+            game.forceStart();
+            p.sendMessage(Text.parse("<green>Partida de teste iniciada <gray>(sala " + game.roomId()
+                    + "). Use <yellow>/br pular<gray> para avançar as fases."));
+            return;
+        }
+        game.giveTestKitOnStart(p.getUniqueId());
+        p.sendMessage(Text.parse("<green>Partida de teste <gray>(sala " + game.roomId() + ") começa em <white>"
+                + TEST_DELAY + "s<gray>. Use o <light_purple>baú<gray> para escolher jaula e glider, ou <yellow>/br iniciar"
+                + "<gray> para começar já. Os itens especiais chegam quando as jaulas abrirem; <yellow>/br pular"
+                + "<gray> avança as fases."));
+        UUID id = p.getUniqueId();
+        int[] left = {TEST_DELAY};
+        Bukkit.getScheduler().runTaskTimer(services.plugin(), task -> {
+            Player online = Bukkit.getPlayer(id);
+            boolean here = online != null && services.index().gameOf(id).filter(g -> g == game).isPresent();
+            // saiu da sala, ou ela já começou (/br iniciar, sala cheia...)
+            if (!here || !game.phase().lobby()) {
+                task.cancel();
+                return;
+            }
+            if (left[0] <= 0) {
+                task.cancel();
+                game.forceStart();
+                return;
+            }
+            online.sendActionBar(Text.parse("<yellow>Partida de teste em <white>" + left[0]
+                    + "s <dark_gray>• <gray>baú: jaula e glider"));
+            left[0]--;
+        }, 0L, 20L);
     }
 
     private Optional<BrGame> target(CommandSender sender, String[] args) {

@@ -28,8 +28,9 @@ import java.util.logging.Logger;
  * <ul>
  *   <li>o que se vê é o modelo 3D da jaula escolhida nos cosméticos do Laboon ({@code laboon:cosmetic3d/cage_*})
  *       num {@link ItemDisplay}, com as gemas na cor da dupla;</li>
- *   <li>o que segura o jogador são barreiras invisíveis nos quatro lados (3 de altura) e em cima — o chão é o do
- *       mapa, nada é colocado embaixo (só uma barreira se ali for vazio);</li>
+ *   <li>o que segura o jogador são 5 barreiras invisíveis: uma na frente, uma atrás, uma de cada lado (na altura dos
+ *       pés) e uma em cima da cabeça. Com o teto colado na cabeça não dá para pular por cima das laterais. O chão é
+ *       o do mapa, nada é colocado embaixo (só uma barreira se ali for vazio);</li>
  *   <li>cada bloco trocado guarda o original e volta a ele quando a jaula abre: nada fica no mapa.</li>
  * </ul>
  */
@@ -70,11 +71,11 @@ public final class CageService {
         int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         Block below = feet.getRelative(0, -1, 0);
         if (!below.getType().isSolid()) set(changed, below, Material.BARRIER);
-        for (int dy = 0; dy <= 2; dy++) {
-            set(changed, feet.getRelative(0, dy, 0), Material.AIR);
-            for (int[] s : sides) set(changed, feet.getRelative(s[0], dy, s[1]), Material.BARRIER);
-        }
-        set(changed, feet.getRelative(0, 3, 0), Material.BARRIER);
+        // espaço do jogador (pés e cabeça) livre
+        set(changed, feet, Material.AIR);
+        set(changed, feet.getRelative(0, 1, 0), Material.AIR);
+        for (int[] s : sides) set(changed, feet.getRelative(s[0], 0, s[1]), Material.BARRIER);
+        set(changed, feet.getRelative(0, 2, 0), Material.BARRIER);
         Location inside = feet.getLocation().add(0.5, 0, 0.5);
         inside.setYaw(at.getYaw());
         inside.setPitch(at.getPitch());

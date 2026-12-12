@@ -48,17 +48,17 @@ class SoloMatchIT extends BattleRoyaleTestBase {
             double d = Math.hypot(pl.getLocation().getX() - c.x(), pl.getLocation().getZ() - c.z());
             assertTrue(d > 8 && d < 25, "jaula em volta da Cornucópia (distância " + d + ")");
         }
-        // jaula no chão: barreiras nos lados e em cima, chão do mapa embaixo, modelo 3D na cor padrão
+        // jaula no chão: uma barreira em cada lado (nos pés) e uma em cima da cabeça, chão do mapa embaixo, modelo 3D
         Block feet = p[0].getLocation().getBlock();
         Material ground = feet.getRelative(0, -1, 0).getType();
         assertTrue(ground.isSolid() && ground != Material.BARRIER, "a jaula fica no chão do mapa: " + ground);
-        for (int dy = 0; dy <= 2; dy++) {
-            assertEquals(Material.AIR, feet.getRelative(0, dy, 0).getType());
-            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                assertEquals(Material.BARRIER, feet.getRelative(d[0], dy, d[1]).getType());
-            }
+        assertEquals(Material.AIR, feet.getType());
+        assertEquals(Material.AIR, feet.getRelative(0, 1, 0).getType());
+        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            assertEquals(Material.BARRIER, feet.getRelative(d[0], 0, d[1]).getType());
+            assertTrue(feet.getRelative(d[0], 1, d[1]).getType() != Material.BARRIER, "só uma barreira por lado");
         }
-        assertEquals(Material.BARRIER, feet.getRelative(0, 3, 0).getType());
+        assertEquals(Material.BARRIER, feet.getRelative(0, 2, 0).getType());
         List<ItemDisplay> models = List.copyOf(feet.getWorld().getEntitiesByClass(ItemDisplay.class));
         assertEquals(3, models.size(), "um modelo de jaula por jogador");
         assertEquals(Material.PAPER, models.getFirst().getItemStack().getType()); // o modelo (battleroyale:cage) só aparece no jogo
