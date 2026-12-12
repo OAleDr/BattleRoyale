@@ -5,6 +5,7 @@ api-version: '1.21'
 description: Laboon Battle Royale (jaulas, Cornucópia, fases de PvP, borda e deathmatch) em mapas gerados por partida
 author: Laboon
 depend: [Laboon]
+softdepend: [Terra]
 folia-supported: false
 
 commands:

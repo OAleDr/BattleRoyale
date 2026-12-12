@@ -1,5 +1,5 @@
 # Laboon Battle Royale
-config-version: 2             # não mude: versões antigas do arquivo são trocadas pela nova (o antigo vira config.yml.old)
+config-version: 3             # não mude: versões antigas do arquivo são trocadas pela nova (o antigo vira config.yml.old)
 # Cada sala gera um mundo novo de 2000x2000 blocos com o centro em 0,0 (biomas, cavernas com minérios, ruínas,
 # Cornucópia no centro e a arena do deathmatch) e apaga o mundo quando a partida termina.
 #
@@ -120,7 +120,7 @@ loot:
 # bússola rastreadora (aponta o inimigo mais próximo) e o livro de receitas dos lendários. O que ele carregava fica no chão onde morreu.
 respawn:
   enabled: true
-  max: 0                        # vezes por jogador na fase (0 = sem limite)
+  max: 1                        # vezes que cada jogador volta na fase (0 = sem limite); a morte que decide a partida nunca volta
   height: 70                    # blocos acima do chão
   glider-model: laboon:cosmetic3d/glider_classic  # só sem o Laboon; com ele vale o glider escolhido
 

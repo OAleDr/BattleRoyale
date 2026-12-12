@@ -240,7 +240,7 @@ public class BattleRoyalePlugin extends JavaPlugin {
     }
 
     /** Versão atual do config.yml embutido ({@code config-version}). */
-    static final int CONFIG_VERSION = 2;
+    static final int CONFIG_VERSION = 3;
 
     /**
      * config.yml de uma versão antiga (sem {@code config-version} ou menor que {@link #CONFIG_VERSION}): vai para

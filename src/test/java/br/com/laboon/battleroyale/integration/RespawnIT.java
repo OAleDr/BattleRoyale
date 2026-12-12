@@ -88,6 +88,43 @@ class RespawnIT extends BattleRoyaleTestBase {
     }
 
     @Test
+    void theDecidingDeathInBloodbathEndsTheMatchAndTheWinCounts() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 2, "Final");
+        startAndOpen(g);
+        assertEquals(BrPhase.BLOODBATH, g.phase());
+
+        p[1].setHealth(2);
+        p[1].simulateDamage(10, p[0]);
+
+        BrParticipant victim = g.participant(p[1].getUniqueId()).orElseThrow();
+        assertEquals(0, victim.respawns(), "a morte que deixaria um lado só não renasce");
+        assertEquals(PlayerState.SPECTATING, victim.laboon().getState());
+        assertEquals(BrPhase.ENDING, g.phase(), "a partida acaba");
+        assertTrue(g.match().getResult().orElseThrow().isWinner(p[0].getUniqueId()), "vitória de quem sobrou");
+        assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("wins"), "a vitória conta");
+        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills());
+    }
+
+    @Test
+    void withThreePlayersTheFirstDeathRevivesAndTheDecidingOneDoesNot() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 3, "Trio");
+        startAndOpen(g);
+
+        p[2].simulateDamage(100, p[0]);                       // sobram 2 lados além dele: volta de glider
+        assertEquals(PlayerState.PLAYING, g.participant(p[2].getUniqueId()).orElseThrow().laboon().getState());
+        p[2].simulateDamage(100, p[0]);                       // já voltou uma vez: eliminado
+        assertEquals(PlayerState.SPECTATING, g.participant(p[2].getUniqueId()).orElseThrow().laboon().getState());
+        assertEquals(BrPhase.BLOODBATH, g.phase());
+
+        p[1].simulateDamage(100, p[0]);                       // nunca voltou, mas decide a partida
+        assertEquals(0, g.participant(p[1].getUniqueId()).orElseThrow().respawns());
+        assertEquals(BrPhase.ENDING, g.phase());
+        assertTrue(g.match().getResult().orElseThrow().isWinner(p[0].getUniqueId()));
+    }
+
+    @Test
     void compassTracksNearestEnemy() {
         BrGame g = openRoom("solo");
         PlayerMock[] p = join(g, 3, "Rastro");

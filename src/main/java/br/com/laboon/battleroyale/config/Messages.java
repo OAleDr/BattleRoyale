@@ -22,11 +22,20 @@ public final class Messages {
 
     public Messages(ConfigurationSection yaml) {
         this.yaml = yaml == null ? new YamlConfiguration() : yaml;
-        this.prefix = this.yaml.getString("prefix", "");
+        this.prefix = text("prefix", "");
     }
 
     public String raw(String key) {
-        return yaml.getString(key, key);
+        return text(key, key);
+    }
+
+    /**
+     * Texto da chave, olhando também os padrões do messages.yml embutido: {@code getString(chave, padrão)} do Bukkit
+     * ignora os padrões, e o messages.yml salvo no servidor numa versão antiga não tem as mensagens novas.
+     */
+    private String text(String key, String fallback) {
+        String value = yaml.getString(key);
+        return value == null ? fallback : value;
     }
 
     public List<String> list(String key) {
@@ -56,8 +65,8 @@ public final class Messages {
 
     /** Título {@code <key>.title} / {@code <key>.subtitle}. */
     public void title(Audience to, String key, int fadeIn, int stay, int fadeOut, String... placeholders) {
-        Title t = Title.title(Text.parse(yaml.getString(key + ".title", ""), placeholders),
-                Text.parse(yaml.getString(key + ".subtitle", ""), placeholders),
+        Title t = Title.title(Text.parse(text(key + ".title", ""), placeholders),
+                Text.parse(text(key + ".subtitle", ""), placeholders),
                 Title.Times.times(Duration.ofMillis(fadeIn * 50L), Duration.ofMillis(stay * 50L), Duration.ofMillis(fadeOut * 50L)));
         to.showTitle(t);
     }

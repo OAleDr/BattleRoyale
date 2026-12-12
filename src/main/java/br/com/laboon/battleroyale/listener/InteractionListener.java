@@ -70,6 +70,7 @@ public final class InteractionListener implements Listener {
     public void onOpen(InventoryOpenEvent event) {
         if (!(event.getPlayer() instanceof Player p)) return;
         if (event.getInventory().getType() == InventoryType.PLAYER || event.getInventory().getType() == InventoryType.CRAFTING) return;
+        if (isMenu(event.getInventory())) return; // telas do Laboon (cosméticos da espera, confirmação de compra)
         guard.game(p).ifPresent(g -> {
             if (!guard.playing(g, p)) {
                 event.setCancelled(true);
@@ -80,6 +81,22 @@ public final class InteractionListener implements Listener {
             g.chests().ifPresent(c -> c.fillRuinChest(at.getBlock(), g.lootPhase())); // baú de ruína: loot na 1ª abertura
             if (g.chests().map(c -> c.isMapChest(at.getBlock())).orElse(false)) g.openedChest(p.getUniqueId());
         });
+    }
+
+    /** Inventário de uma tela do Laboon (não é baú, fornalha nem bancada do mapa). */
+    static boolean isMenu(org.bukkit.inventory.Inventory inventory) {
+        try {
+            org.bukkit.inventory.InventoryHolder holder;
+            try {
+                holder = inventory.getHolder(false); // sem copiar o estado do bloco
+            } catch (RuntimeException e) { // implementações sem a versão sem cópia
+                holder = inventory.getHolder();
+            }
+            return holder instanceof br.com.laboon.bukkit.api.gui.custom.menu.MenuHolder
+                    || holder instanceof br.com.laboon.bukkit.api.gui.GuiHolder;
+        } catch (LinkageError e) {
+            return false;
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

@@ -240,8 +240,14 @@ public final class BrGame {
 
     /** Lados ainda na disputa: jogadores vivos no solo, duplas com alguém vivo nas duplas. */
     public int sidesAlive() {
+        return sidesAliveWithout(null);
+    }
+
+    /** Lados que continuariam na disputa se {@code gone} saísse dela ({@code null}: ninguém sai). */
+    int sidesAliveWithout(UUID gone) {
         Set<Object> sides = new HashSet<>();
         for (BrParticipant p : participants.values()) {
+            if (p.id().equals(gone)) continue;
             PlayerState st = p.laboon().getState();
             if (st != PlayerState.PLAYING && st != PlayerState.DISCONNECTED) continue;
             sides.add(match.isTeamGame() ? match.findTeam(p.id()).<Object>map(GameTeam::getColor).orElse(p.id()) : p.id());
@@ -910,7 +916,9 @@ public final class BrGame {
 
     /**
      * Quem morre no banho de sangue (do abrir das jaulas até o PvP desligar) volta ao jogo caindo de glider,
-     * sem os itens: só a bússola de minérios e o livro de receitas dos lendários.
+     * sem os itens: só a bússola de minérios e o livro de receitas dos lendários. Volta só {@code respawn.max}
+     * vez(es) (padrão 1): a morte seguinte elimina. E nunca volta a morte que decide a partida (sobraria um lado
+     * só): essa elimina na hora e a vitória do último vivo conta.
      */
     public boolean canRespawn(UUID id) {
         BrConfig.Respawn r = config.respawn();
@@ -919,7 +927,9 @@ public final class BrGame {
         if (p == null) return false;
         Player pl = Bukkit.getPlayer(id);
         if (pl == null || !pl.isOnline()) return false;
-        return r.max() <= 0 || p.respawns() < r.max();
+        if (r.max() > 0 && p.respawns() >= r.max()) return false;
+        // a dupla de quem morre conta como lado vivo se o parceiro ainda está em pé
+        return sidesAliveWithout(id) > 1;
     }
 
     private void onRespawnDeath(BrParticipant victim, BrParticipant killer, DeathContext c) {
