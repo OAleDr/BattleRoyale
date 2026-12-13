@@ -45,7 +45,7 @@ class DefaultConfigTest {
                 <= solo.timeline().secondOf(TimelineEvent.DEATHMATCH).orElseThrow(), "a borda termina antes do deathmatch");
         assertEquals(Difficulty.NORMAL, cfg.rooms().difficulty());
         assertEquals(1000, cfg.world().borderRadius(), "mapa de 2000x2000 com centro em 0,0");
-        assertEquals("", cfg.world().generator(), "gerador próprio por padrão");
+        assertEquals("Terra:OVERWORLD", cfg.world().generator(), "terreno do Terra; sem o plugin, o gerador próprio");
         assertTrue(cfg.world().ores().enabled());
     }
 

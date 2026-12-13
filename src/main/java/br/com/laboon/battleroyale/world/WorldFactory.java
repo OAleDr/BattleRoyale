@@ -64,6 +64,25 @@ public final class WorldFactory {
         onMain(() -> {
             WorldSettings s = settings.get();
             long started = System.currentTimeMillis();
+            BiomeProvider probe = probe(roomId, s);
+            if (probe != null) {
+                // Gerador de outro plugin (Terra): o bioma depende só da semente, então as sementes são testadas em
+                // segundo plano, sem criar mundos, e só o mundo escolhido é criado (cada teste leva segundos).
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                    SeedChoice choice = chooseSeed(probe, s);
+                    onMain(() -> {
+                        World world;
+                        try {
+                            world = createWorld(roomId, choice.seed(), s);
+                        } catch (RuntimeException e) {
+                            result.completeExceptionally(e);
+                            return;
+                        }
+                        finish(world, choice.attempts(), choice.water(), s, started, players, teamSize, result);
+                    });
+                });
+                return;
+            }
             World world = null;
             double water = 1;
             int attempts = 0;
@@ -87,33 +106,88 @@ public final class WorldFactory {
                 result.completeExceptionally(e);
                 return;
             }
-            World chosen = world;
-            long seed = chosen.getSeed();
-            prepare(chosen);
-            int tries = attempts;
-            double share = water;
-            pregenerate(chosen, s).whenComplete((ok, error) -> onMain(() -> {
-                if (error != null) {
-                    discard(chosen);
-                    result.completeExceptionally(error);
-                    return;
-                }
-                try {
-                    BrMap map = new MapBuilder(Blocks.of(chosen), s, seed).build(chosen.getName(), seed, 0, 0, players, teamSize);
-                    // construção feita: os chunks podem descarregar (são salvos na pasta da sala, apagada no fim)
-                    untick(chosen);
-                    plugin.getLogger().info("[Mundo] " + chosen.getName() + " pronto em " + (System.currentTimeMillis() - started)
-                            + " ms (semente " + seed + ", " + tries + " semente(s) testada(s), "
-                            + Math.round(share * 100) + "% de água, mapa de " + 2 * s.borderRadius() + "x" + 2 * s.borderRadius()
-                            + " com centro em 0,0, " + map.middleChests().size() + " baús na Cornucópia)");
-                    result.complete(map);
-                } catch (RuntimeException e) {
-                    discard(chosen);
-                    result.completeExceptionally(e);
-                }
-            }));
+            finish(world, attempts, water, s, started, players, teamSize, result);
         });
         return result;
+    }
+
+    record SeedChoice(long seed, int attempts, double water) {}
+
+    /** Testa até {@code generator-seed-attempts} sementes só pelos biomas (pode rodar fora da thread principal). */
+    static SeedChoice chooseSeed(BiomeProvider biomes, WorldSettings s) {
+        long best = ThreadLocalRandom.current().nextLong();
+        double water = 2;
+        int attempts = 0;
+        for (int i = 0; i < Math.max(1, s.generatorSeedAttempts()); i++) {
+            long seed = i == 0 ? best : ThreadLocalRandom.current().nextLong();
+            double score = waterScore(biomes, seedInfo(seed), s);
+            attempts++;
+            if (score < water) {
+                best = seed;
+                water = score;
+            }
+            if (water <= GOOD_WATER) break;
+        }
+        return new SeedChoice(best, attempts, Math.min(1, water));
+    }
+
+    /**
+     * Biomas do gerador de outro plugin sem criar mundo, ou null se ele não der um gerador de biomas próprio (aí as
+     * sementes são testadas criando o mundo, como no gerador do Battle Royale).
+     */
+    private BiomeProvider probe(String roomId, WorldSettings s) {
+        ChunkGenerator generator = external(s.prefix() + roomId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_") + "_teste", s);
+        if (generator == null) return null;
+        try {
+            return generator.getDefaultBiomeProvider(seedInfo(0));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** Só a semente (e o básico) de um mundo que ainda não existe: é o que o gerador de biomas do Terra lê. */
+    static org.bukkit.generator.WorldInfo seedInfo(long seed) {
+        java.util.UUID id = new java.util.UUID(seed, 0x42524D4150L);
+        return (org.bukkit.generator.WorldInfo) java.lang.reflect.Proxy.newProxyInstance(
+                WorldFactory.class.getClassLoader(), new Class<?>[]{org.bukkit.generator.WorldInfo.class}, (proxy, method, args) ->
+                        switch (method.getName()) {
+                            case "getSeed" -> seed;
+                            case "getName" -> "br_semente_" + Long.toHexString(seed);
+                            case "getUID" -> id;
+                            case "getEnvironment" -> World.Environment.NORMAL;
+                            case "getMinHeight" -> -64;
+                            case "getMaxHeight" -> 320;
+                            case "hashCode" -> Long.hashCode(seed);
+                            case "equals" -> proxy == args[0];
+                            case "toString" -> "WorldInfo(semente " + seed + ")";
+                            default -> throw new UnsupportedOperationException(method.getName());
+                        });
+    }
+
+    private void finish(World chosen, int attempts, double water, WorldSettings s, long started, int players, int teamSize,
+                        CompletableFuture<BrMap> result) {
+        long seed = chosen.getSeed();
+        prepare(chosen);
+        pregenerate(chosen, s).whenComplete((ok, error) -> onMain(() -> {
+            if (error != null) {
+                discard(chosen);
+                result.completeExceptionally(error);
+                return;
+            }
+            try {
+                BrMap map = new MapBuilder(Blocks.of(chosen), s, seed).build(chosen.getName(), seed, 0, 0, players, teamSize);
+                // construção feita: os chunks podem descarregar (são salvos na pasta da sala, apagada no fim)
+                untick(chosen);
+                plugin.getLogger().info("[Mundo] " + chosen.getName() + " pronto em " + (System.currentTimeMillis() - started)
+                        + " ms (semente " + seed + ", " + attempts + " semente(s) testada(s), "
+                        + Math.round(water * 100) + "% de água, mapa de " + 2 * s.borderRadius() + "x" + 2 * s.borderRadius()
+                        + " com centro em 0,0, " + map.middleChests().size() + " baús na Cornucópia)");
+                result.complete(map);
+            } catch (RuntimeException e) {
+                discard(chosen);
+                result.completeExceptionally(e);
+            }
+        }));
     }
 
     private World createWorld(String roomId, long seed, WorldSettings s) {
@@ -186,6 +260,10 @@ public final class WorldFactory {
         } catch (RuntimeException | LinkageError e) {
             return 0; // servidor sem o gerador vanilla (testes): qualquer semente serve
         }
+        return waterScore(biomes, world, s);
+    }
+
+    static double waterScore(BiomeProvider biomes, org.bukkit.generator.WorldInfo world, WorldSettings s) {
         try {
             if (weight(biomes.getBiome(world, 0, 64, 0)) >= 1) return 1;
             int reach = s.borderRadius(), step = Math.max(16, reach / 8);

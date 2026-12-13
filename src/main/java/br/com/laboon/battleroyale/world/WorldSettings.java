@@ -22,13 +22,15 @@ import java.util.Locale;
  * @param generator          gerador de outro plugin no formato do bukkit.yml ({@code Terra:OVERWORLD}); vazio = o
  *                           próprio (terreno vanilla sem estruturas)
  * @param ores               minérios extras
+ * @param generatorSeedAttempts sementes testadas com o gerador de outro plugin (em segundo plano, só pelos biomas)
  */
 public record WorldSettings(String prefix, int borderRadius, int pregenRadius, int seedAttempts, int flatRadius,
                             int cageRadius, int cornucopiaChests, double surfaceRuins, double caveRuins,
-                            int deathmatchRadius, int deathmatchDistance, String generator, OrePopulator.Settings ores) {
+                            int deathmatchRadius, int deathmatchDistance, String generator, OrePopulator.Settings ores,
+                            int generatorSeedAttempts) {
 
     public static final WorldSettings DEFAULT = new WorldSettings("br_", 1000, 80, 6, 22, 15, 12, 2.0, 1.2, 18, 220, "",
-            OrePopulator.Settings.defaults());
+            OrePopulator.Settings.defaults(), 16);
 
     /** Raio sem ruínas em volta do centro (Cornucópia, jaulas e a rampa). */
     public int ruinKeepOut() {
@@ -50,7 +52,8 @@ public record WorldSettings(String prefix, int borderRadius, int pregenRadius, i
                 clamp(s.getDouble("cave-ruins", d.caveRuins()), 0, 25, "world.cave-ruins", issues),
                 clamp(s.getInt("deathmatch.radius", d.deathmatchRadius()), 10, 40, "world.deathmatch.radius", issues),
                 clamp(s.getInt("deathmatch.distance", d.deathmatchDistance()), 120, 2000, "world.deathmatch.distance", issues),
-                s.getString("generator", d.generator()).trim(), ores);
+                s.getString("generator", d.generator()).trim(), ores,
+                clamp(s.getInt("generator-seed-attempts", d.generatorSeedAttempts()), 1, 40, "world.generator-seed-attempts", issues));
     }
 
     private static OrePopulator.Settings ores(ConfigurationSection s, List<String> issues) {

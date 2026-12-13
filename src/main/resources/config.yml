@@ -1,5 +1,5 @@
 # Laboon Battle Royale
-config-version: 3             # não mude: versões antigas do arquivo são trocadas pela nova (o antigo vira config.yml.old)
+config-version: 4             # não mude: versões antigas do arquivo são trocadas pela nova (o antigo vira config.yml.old)
 # Cada sala gera um mundo novo de 2000x2000 blocos com o centro em 0,0 (biomas, cavernas com minérios, ruínas,
 # Cornucópia no centro e a arena do deathmatch) e apaga o mundo quando a partida termina.
 #
@@ -86,7 +86,8 @@ world:
   border-radius: 1000           # blocos do centro (0,0) até a borda para cada lado: mapa de 2000x2000
   pregen-radius: 80             # só o centro é gerado antes da partida; o resto do mapa é gerado durante o jogo
   seed-attempts: 6              # sementes testadas: fica a primeira com o centro em terra e pouco oceano
-  generator: ""                 # gerador de outro plugin, como no bukkit.yml (ex.: "Terra:OVERWORLD"); vazio = o próprio
+  generator-seed-attempts: 16   # o mesmo com o gerador de outro plugin (Terra): testadas em segundo plano, sem criar mundos
+  generator: "Terra:OVERWORLD"  # gerador de outro plugin, como no bukkit.yml; vazio = o próprio (também usado se o Terra faltar)
   flat-radius: 22               # área aplainada em volta da Cornucópia
   cage-radius: 15               # raio mínimo do círculo de jaulas
   cornucopia-chests: 12
