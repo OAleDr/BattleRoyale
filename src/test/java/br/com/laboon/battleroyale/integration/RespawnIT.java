@@ -26,13 +26,13 @@ import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Quem morre no primeiro PvP volta de glider, só com a bússola e o livro de receitas. */
+/** Quem morre no primeiro PvP volta de glider, só com a bússola e o livro de receitas; ninguém morre de verdade. */
 class RespawnIT extends BattleRoyaleTestBase {
 
     @Override
     void customize(YamlConfiguration config) {
         config.set("respawn.enabled", true);
-        config.set("respawn.max", 1);
+        config.set("respawn.max", 0); // o padrão: sem limite
     }
 
     private static List<ItemStack> items(PlayerMock p) {
@@ -56,7 +56,7 @@ class RespawnIT extends BattleRoyaleTestBase {
         assertFalse(victim.died());
         assertEquals(GameMode.SURVIVAL, p[1].getGameMode());
         assertEquals(20.0, p[1].getHealth(), 1e-6, "volta com a vida cheia");
-        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate conta para quem matou");
+        assertEquals(0, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "quem volta de glider não vale abate");
 
         List<ItemStack> kit = items(p[1]);
         assertEquals(3, kit.size(), "só a bússola, o livro e o elmo: " + kit);
@@ -70,58 +70,65 @@ class RespawnIT extends BattleRoyaleTestBase {
         assertTrue(p[1].getLocation().getY() > ground + 20, "cai do céu: y=" + p[1].getLocation().getY() + " chão=" + ground);
         assertTrue(Gliders.get().orElseThrow().active(p[1].getUniqueId()), "glider aberto");
         assertFalse(p[1].getPassengers().isEmpty(), "modelo do glider preso ao jogador");
+        assertTrue(p[1].getVehicle() instanceof ItemDisplay, "sentado no assento do glider (sem animação de andar)");
         assertTrue(p[1].getPassengers().getFirst() instanceof ItemDisplay, "o glider é um item display");
         // o MockBukkit não guarda o item_model; o modelo usado sem o Laboon é o glider grátis
         assertEquals(GearCosmetics.DEFAULT_GLIDER, GearCosmetics.glider(p[1],
                 net.kyori.adventure.key.Key.key(GearCosmetics.DEFAULT_GLIDER)).asString());
         // plana para onde olha
-        p[1].setRotation(-90, 0); // leste (+x); com o glider montado, o teleporte não vale
-        server.getScheduler().performTicks(2);
-        assertTrue(p[1].getVelocity().getX() > 0.2, "plana para a frente: " + p[1].getVelocity());
-        assertEquals(0, p[1].getVelocity().getZ(), 0.05);
+        Location before = Gliders.get().orElseThrow().position(p[1].getUniqueId()).orElseThrow();
+        p[1].setRotation(-90, 0); // leste (+x)
+        server.getScheduler().performTicks(10);
+        Location after = Gliders.get().orElseThrow().position(p[1].getUniqueId()).orElseThrow();
+        assertTrue(after.getX() - before.getX() > 2, "plana para a frente: " + before + " -> " + after);
+        assertEquals(before.getZ(), after.getZ(), 0.05);
+        assertTrue(after.getY() < before.getY(), "desce devagar");
+        assertTrue(before.getY() - after.getY() < 3.5, "sem despencar: " + (before.getY() - after.getY()));
 
-        // segunda morte no banho de sangue: o limite (max: 1) já foi usado
+        // segunda morte no banho de sangue: volta de novo (sem limite)
         p[1].simulateDamage(100, p[0]);
-        assertEquals(PlayerState.SPECTATING, victim.laboon().getState(), "eliminado (vira espectador)");
-        assertTrue(victim.died());
-        assertFalse(Gliders.get().orElseThrow().active(p[1].getUniqueId()), "glider some ao ser eliminado");
+        assertEquals(PlayerState.PLAYING, victim.laboon().getState(), "volta de novo");
+        assertEquals(2, victim.respawns());
+        assertFalse(victim.died());
+        assertEquals(0, g.participant(p[0].getUniqueId()).orElseThrow().kills());
     }
 
     @Test
-    void theDecidingDeathInBloodbathEndsTheMatchAndTheWinCounts() {
+    void inBloodbathNobodyWinsAndNoKillCounts() {
         BrGame g = openRoom("solo");
         PlayerMock[] p = join(g, 2, "Final");
         startAndOpen(g);
         assertEquals(BrPhase.BLOODBATH, g.phase());
 
-        p[1].setHealth(2);
-        p[1].simulateDamage(10, p[0]);
+        for (int i = 0; i < 3; i++) {
+            p[1].simulateDamage(100, p[0]);
+            p[0].simulateDamage(100, p[1]);
+        }
 
-        BrParticipant victim = g.participant(p[1].getUniqueId()).orElseThrow();
-        assertEquals(0, victim.respawns(), "a morte que deixaria um lado só não renasce");
-        assertEquals(PlayerState.SPECTATING, victim.laboon().getState());
-        assertEquals(BrPhase.ENDING, g.phase(), "a partida acaba");
-        assertTrue(g.match().getResult().orElseThrow().isWinner(p[0].getUniqueId()), "vitória de quem sobrou");
-        assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("wins"), "a vitória conta");
-        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills());
+        assertEquals(BrPhase.BLOODBATH, g.phase(), "a partida não acaba no banho de sangue");
+        assertTrue(g.match().getResult().isEmpty(), "ninguém vence");
+        for (PlayerMock pl : p) {
+            BrParticipant bp = g.participant(pl.getUniqueId()).orElseThrow();
+            assertEquals(PlayerState.PLAYING, bp.laboon().getState());
+            assertEquals(3, bp.respawns());
+            assertEquals(0, bp.kills(), "sem abate");
+            assertFalse(bp.died());
+        }
     }
 
     @Test
-    void withThreePlayersTheFirstDeathRevivesAndTheDecidingOneDoesNot() {
+    void afterBloodbathTheKillCountsAndTheLastOneWins() {
         BrGame g = openRoom("solo");
-        PlayerMock[] p = join(g, 3, "Trio");
+        PlayerMock[] p = join(g, 2, "Depois");
         startAndOpen(g);
-
-        p[2].simulateDamage(100, p[0]);                       // sobram 2 lados além dele: volta de glider
-        assertEquals(PlayerState.PLAYING, g.participant(p[2].getUniqueId()).orElseThrow().laboon().getState());
-        p[2].simulateDamage(100, p[0]);                       // já voltou uma vez: eliminado
-        assertEquals(PlayerState.SPECTATING, g.participant(p[2].getUniqueId()).orElseThrow().laboon().getState());
-        assertEquals(BrPhase.BLOODBATH, g.phase());
-
-        p[1].simulateDamage(100, p[0]);                       // nunca voltou, mas decide a partida
-        assertEquals(0, g.participant(p[1].getUniqueId()).orElseThrow().respawns());
+        p[1].simulateDamage(100, p[0]);                       // banho de sangue: volta, sem abate
+        untilElapsed(g, PVP_OFF);
+        assertEquals(BrPhase.MINING, g.phase());
+        g.match().handleDeath(p[1].getUniqueId(), br.com.laboon.game.death.DeathCause.FALL, null);
         assertEquals(BrPhase.ENDING, g.phase());
-        assertTrue(g.match().getResult().orElseThrow().isWinner(p[0].getUniqueId()));
+        assertTrue(g.match().getResult().orElseThrow().isWinner(p[0].getUniqueId()), "vitória de quem sobrou");
+        assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("wins"), "a vitória conta");
+        assertEquals(0, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate do banho de sangue não conta");
     }
 
     @Test

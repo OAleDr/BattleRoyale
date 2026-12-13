@@ -124,7 +124,7 @@ public record BrConfig(Rooms rooms, String lobbyServer, Combat combat, Loot loot
             issues.add("respawn.glider-model inválido (usando " + GearCosmetics.DEFAULT_GLIDER + ")");
             chute = GearCosmetics.DEFAULT_GLIDER;
         }
-        Respawn respawn = new Respawn(c.getBoolean("respawn.enabled", true), Math.max(0, c.getInt("respawn.max", 1)),
+        Respawn respawn = new Respawn(c.getBoolean("respawn.enabled", true), Math.max(0, c.getInt("respawn.max", 0)),
                 Math.max(10, Math.min(200, c.getInt("respawn.height", 70))), chute);
         Legendary legendary = new Legendary(c.getBoolean("legendary.enabled", true),
                 c.getBoolean("legendary.once-per-player", true), c.getBoolean("legendary.announce", true));

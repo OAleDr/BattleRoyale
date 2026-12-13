@@ -2,6 +2,7 @@ package br.com.laboon.battleroyale.special;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.DyedItemColor;
+import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -9,6 +10,8 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -16,18 +19,16 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-
 import net.kyori.adventure.key.Key;
-import org.bukkit.util.Vector;
 
 import java.util.Map;
 import java.util.Optional;
@@ -36,9 +37,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 /**
- * Glider 3D: um {@link ItemDisplay} com o modelo escolhido nos cosméticos ({@link GearCosmetics}) montado no jogador
- * (segue sem atraso). O glider vira para onde o jogador olha e plana para a frente, descendo devagar até tocar o chão
- * ou a água; balança de leve e não há dano de queda no pouso.
+ * Glider 3D. O jogador vai sentado num assento invisível ({@link ItemDisplay} vazio) que o plugin move a cada tick:
+ * montado, o cliente não anima as pernas como se andasse no ar (o que acontecia quando o glider só empurrava o
+ * jogador). O modelo escolhido nos cosméticos ({@link GearCosmetics}) vai montado no jogador, acima da cabeça.
+ * <p>
+ * O glider plana para onde o jogador olha, descendo devagar, até tocar o chão ou a água; para na frente de paredes e
+ * não entra em chunk não carregado. Shift não solta o glider. Não há dano de queda no pouso.
  */
 public final class Gliders implements Listener {
 
@@ -46,12 +50,21 @@ public final class Gliders implements Listener {
     private static final float SCALE = 2f;
     /** Velocidade para a frente (blocos por tick) e descida máxima enquanto plana. */
     static final double GLIDE_SPEED = 0.3, MAX_SINK = 0.3;
+    /** Quanto a descida aumenta por tick até {@link #MAX_SINK} (começa parado no ar). */
+    static final double SINK_ACCEL = 0.02;
+    /**
+     * Altura do assento acima dos pés: o jogador montado fica 0,6 bloco abaixo do ponto de montaria
+     * ({@code Avatar.DEFAULT_VEHICLE_ATTACHMENT}), e o ponto de montaria de um display (tamanho 0) é a própria posição.
+     */
+    static final double SEAT_HEIGHT = 0.6;
     /** O cliente desenha todo ItemDisplay virado 180°: girando de volta, o +Z do modelo aponta para a frente. */
     private static final Quaternionf MODEL_FLIP = new Quaternionf().rotateY((float) Math.PI);
     /** Segurança: o glider some depois disso mesmo sem pousar. */
     private static final int MAX_TICKS = 20 * 90;
     /** Depois do pouso, mais um pouco sem dano de queda. */
     private static final long LANDING_GRACE_MS = 2500;
+    /** Longe assim do assento, o jogador foi teleportado: o glider acaba. */
+    private static final double LOST_DISTANCE = 4;
 
     private static Gliders instance;
 
@@ -59,7 +72,21 @@ public final class Gliders implements Listener {
     private final Map<UUID, Chute> active = new ConcurrentHashMap<>();
     private final Map<UUID, Long> landed = new ConcurrentHashMap<>();
 
-    private record Chute(ItemDisplay display, BukkitTask task) {}
+    /** Um glider em voo: assento, modelo, posição dos pés e descida atual. */
+    private static final class Chute {
+        final ItemDisplay seat;
+        final ItemDisplay model;
+        BukkitTask task;
+        Location feet;
+        double sink;
+        int ticks;
+
+        Chute(ItemDisplay seat, ItemDisplay model, Location feet) {
+            this.seat = seat;
+            this.model = model;
+            this.feet = feet;
+        }
+    }
 
     private Gliders(Plugin plugin) {
         this.plugin = plugin;
@@ -78,6 +105,12 @@ public final class Gliders implements Listener {
         return active.containsKey(player);
     }
 
+    /** Onde estão os pés de quem plana (para testes e efeitos). */
+    public Optional<Location> position(UUID player) {
+        Chute c = active.get(player);
+        return c == null ? Optional.empty() : Optional.of(c.feet.clone());
+    }
+
     /**
      * Abre o glider no jogador (que já deve estar no ar).
      *
@@ -87,18 +120,30 @@ public final class Gliders implements Listener {
     public void deploy(Player player, Key model, Color color) {
         remove(player.getUniqueId(), false);
         player.setFallDistance(0);
-        player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, PotionEffect.INFINITE_DURATION, 0,
-                false, false, true));
+        Location feet = player.getLocation();
+        World world = feet.getWorld();
+        ItemDisplay seat = world.spawn(seatAt(feet), ItemDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setViewRange(4f);
+            try {
+                d.setTeleportDuration(2); // o cliente desliza entre um tick e outro
+            } catch (RuntimeException ignored) {
+                // ambiente sem interpolação
+            }
+        });
+        if (!seat.addPassenger(player)) {
+            plugin.getLogger().fine("O jogador não montou no assento do glider; plana mesmo assim");
+        }
         ItemDisplay display = null;
         try {
             ItemStack item = new ItemStack(Material.PAPER);
             item.editMeta(meta -> meta.setItemModel(new NamespacedKey(model.namespace(), model.value())));
             if (color != null) item.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(color));
-            Location at = player.getLocation();
+            Location at = feet.clone();
             float yaw = at.getYaw();
             at.setYaw(0); // a direção vai na transformação (interpolada), não no corpo da entidade
             at.setPitch(0);
-            display = at.getWorld().spawn(at, ItemDisplay.class, d -> {
+            display = world.spawn(at, ItemDisplay.class, d -> {
                 d.setItemStack(item);
                 d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                 d.setTransformation(pose(0, yaw));
@@ -109,70 +154,162 @@ public final class Gliders implements Listener {
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.FINE, "Modelo do glider não criado (o voo vale igual)", e);
         }
-        player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_ELYTRA, 1f, 0.8f);
+        player.playSound(feet, Sound.ITEM_ARMOR_EQUIP_ELYTRA, 1f, 0.8f);
         UUID id = player.getUniqueId();
-        ItemDisplay shown = display;
-        int[] ticks = {0};
-        BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            ticks[0] += 2;
-            Player p = Bukkit.getPlayer(id);
-            if (p == null || !p.isOnline() || p.isDead()) {
+        Chute chute = new Chute(seat, display, feet.clone());
+        active.put(id, chute);
+        chute.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(id, chute), 1L, 1L);
+    }
+
+    private void tick(UUID id, Chute c) {
+        if (active.get(id) != c) return;
+        c.ticks++;
+        Player p = Bukkit.getPlayer(id);
+        if (p == null || !p.isOnline() || p.isDead() || !c.seat.isValid()) {
+            remove(id, false);
+            return;
+        }
+        if (!c.seat.getPassengers().contains(p)) {
+            // saiu do assento: teleporte de outro sistema (o glider acaba) ou algo que o derrubou (volta a sentar)
+            if (!p.getWorld().equals(c.feet.getWorld()) || p.getLocation().distanceSquared(c.feet) > LOST_DISTANCE * LOST_DISTANCE) {
                 remove(id, false);
                 return;
             }
-            if (ticks[0] > 4 && (p.isOnGround() || p.isInWater() || p.isInLava() || ticks[0] > MAX_TICKS)) {
-                land(p);
-                return;
-            }
-            if (shown != null && shown.isValid()) {
-                if (!p.getPassengers().contains(shown)) p.addPassenger(shown);
-                sway(shown, ticks[0], p.getLocation().getYaw());
-            }
-            glide(p);
-            if (ticks[0] % 10 == 0) {
-                p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 3.2, 0), 2, 0.8, 0.1, 0.8, 0.0);
-            }
-        }, 2L, 2L);
-        active.put(id, new Chute(display, task));
+            c.seat.addPassenger(p);
+        }
+        if (c.ticks > MAX_TICKS) {
+            land(p);
+            return;
+        }
+        Step step = step(c.feet, p.getLocation().getYaw(), c.sink);
+        c.sink = step.sink();
+        c.feet = step.feet();
+        if (step.landed()) {
+            land(p);
+            return;
+        }
+        Location seatAt = seatAt(c.feet);
+        try {
+            moveSeat(c.seat, seatAt);
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.FINE, "Assento do glider não moveu", e);
+        }
+        if (c.model != null && c.model.isValid()) {
+            if (!p.getPassengers().contains(c.model)) p.addPassenger(c.model);
+            if (c.ticks % 2 == 0) sway(c.model, c.ticks, p.getLocation().getYaw());
+        }
+        if (c.ticks % 10 == 0) {
+            p.getWorld().spawnParticle(Particle.CLOUD, c.feet.clone().add(0, 3.2, 0), 2, 0.8, 0.1, 0.8, 0.0);
+        }
     }
 
-    /** Pouso: tira o glider e a queda lenta. */
+    @SuppressWarnings("removal") // sem a flag, versões do Paper anteriores à 1.21.11 recusam teleportar com passageiro
+    private static void moveSeat(ItemDisplay seat, Location to) {
+        seat.teleport(to, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+    }
+
+    private static Location seatAt(Location feet) {
+        return new Location(feet.getWorld(), feet.getX(), feet.getY() + SEAT_HEIGHT, feet.getZ(), 0, 0);
+    }
+
+    /** Resultado de um tick de voo: onde ficam os pés, a descida e se tocou o chão ou a água. */
+    record Step(Location feet, double sink, boolean landed) {}
+
+    /**
+     * Um tick de voo a partir dos pés em {@code feet}: avança {@link #GLIDE_SPEED} para o yaw (sem atravessar
+     * paredes nem entrar em chunk não carregado) e desce até {@link #MAX_SINK}. Tocar bloco sólido ou líquido pousa,
+     * com os pés em cima dele.
+     */
+    static Step step(Location feet, float yaw, double sink) {
+        World w = feet.getWorld();
+        double s = Math.min(MAX_SINK, sink + SINK_ACCEL);
+        double rad = Math.toRadians(yaw);
+        double dx = -Math.sin(rad) * GLIDE_SPEED, dz = Math.cos(rad) * GLIDE_SPEED;
+        double nx = feet.getX() + dx, nz = feet.getZ() + dz;
+        if (blocked(w, nx, feet.getY(), nz)) {
+            nx = feet.getX();
+            nz = feet.getZ();
+        }
+        double ny = feet.getY() - s;
+        if (ny <= w.getMinHeight()) {
+            return new Step(new Location(w, nx, w.getMinHeight(), nz, feet.getYaw(), feet.getPitch()), s, true);
+        }
+        Block b = w.getBlockAt(floor(nx), floor(ny), floor(nz));
+        if (b.isLiquid()) return new Step(new Location(w, nx, ny, nz), s, true);
+        double top = top(b);
+        if (!Double.isNaN(top) && ny <= top) return new Step(new Location(w, nx, top, nz), s, true);
+        return new Step(new Location(w, nx, ny, nz), s, false);
+    }
+
+    /** O corpo (pés e cabeça) bateria num bloco sólido, ou o chunk à frente não está carregado. */
+    private static boolean blocked(World w, double x, double y, double z) {
+        int bx = floor(x), bz = floor(z);
+        if (!w.isChunkLoaded(bx >> 4, bz >> 4)) return true;
+        for (int dy = 0; dy <= 1; dy++) {
+            Block b = w.getBlockAt(bx, floor(y) + dy, bz);
+            double top = top(b);
+            if (!Double.isNaN(top) && top > y + 0.05) return true;
+        }
+        return false;
+    }
+
+    /** Altura do topo da colisão do bloco ({@code NaN} se dá para passar por ele). */
+    private static double top(Block b) {
+        boolean passable;
+        try {
+            passable = b.isPassable();
+        } catch (RuntimeException e) { // ambiente sem colisão (ex.: testes)
+            passable = !b.getType().isSolid();
+        }
+        if (passable) return Double.NaN;
+        BoundingBox box;
+        try {
+            box = b.getBoundingBox();
+        } catch (RuntimeException e) {
+            return b.getY() + 1.0;
+        }
+        return box.getVolume() <= 0 ? b.getY() + 1.0 : box.getMaxY();
+    }
+
+    private static int floor(double v) {
+        return (int) Math.floor(v);
+    }
+
+    /** Pouso: tira o glider e põe os pés no chão. */
     public void land(Player p) {
-        if (!active.containsKey(p.getUniqueId())) return;
+        Chute c = active.get(p.getUniqueId());
+        if (c == null) return;
+        Location feet = c.feet.clone();
         remove(p.getUniqueId(), true);
-        p.playSound(p.getLocation(), Sound.BLOCK_WOOL_PLACE, 1f, 0.7f);
-        p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.2, 0), 12, 0.6, 0.1, 0.6, 0.02);
+        Location at = p.getLocation();
+        feet.setYaw(at.getYaw());
+        feet.setPitch(at.getPitch());
+        p.teleport(feet);
+        p.setFallDistance(0);
+        p.playSound(feet, Sound.BLOCK_WOOL_PLACE, 1f, 0.7f);
+        p.getWorld().spawnParticle(Particle.CLOUD, feet.clone().add(0, 0.2, 0), 12, 0.6, 0.1, 0.6, 0.02);
     }
 
     /** Tira o glider sem efeitos (morte, saída, fim da sala). */
     public void remove(UUID id, boolean landedNow) {
         Chute c = active.remove(id);
         if (c == null) return;
-        c.task().cancel();
-        if (c.display() != null) {
-            Entity vehicle = c.display().getVehicle();
-            if (vehicle != null) vehicle.removePassenger(c.display());
-            c.display().remove();
+        if (c.task != null) c.task.cancel();
+        if (c.model != null) {
+            Entity vehicle = c.model.getVehicle();
+            if (vehicle != null) vehicle.removePassenger(c.model);
+            c.model.remove();
         }
         Player p = Bukkit.getPlayer(id);
-        if (p != null) {
-            p.removePotionEffect(PotionEffectType.SLOW_FALLING);
-            p.setFallDistance(0);
-        }
+        if (p != null) c.seat.removePassenger(p);
+        c.seat.remove();
+        if (p != null) p.setFallDistance(0);
         if (landedNow) landed.put(id, System.currentTimeMillis());
     }
 
     public void removeAll() {
         for (UUID id : java.util.List.copyOf(active.keySet())) remove(id, false);
         landed.clear();
-    }
-
-    /** Plana para onde o jogador olha, sem cair mais rápido que {@link #MAX_SINK}. */
-    static void glide(Player p) {
-        Vector look = p.getLocation().getDirection().setY(0);
-        if (look.lengthSquared() < 1e-4) return;
-        look.normalize().multiply(GLIDE_SPEED);
-        p.setVelocity(new Vector(look.getX(), Math.max(p.getVelocity().getY(), -MAX_SINK), look.getZ()));
     }
 
     /** Vira o glider para onde o jogador olha, com um balanço leve (interpolado pelo cliente). */
@@ -202,6 +339,14 @@ public final class Gliders implements Listener {
         Vector3f nose = new Quaternionf(t.getRightRotation()).transform(new Vector3f(0, 0, 1));
         new Quaternionf(MODEL_FLIP).transform(nose); // a virada que o cliente aplica
         return new Quaternionf(t.getLeftRotation()).transform(nose);
+    }
+
+    /** Shift não solta o glider (teleporte e morte soltam: esses não podem ser cancelados). */
+    @EventHandler(ignoreCancelled = true)
+    public void onDismount(EntityDismountEvent event) {
+        if (!(event.getEntity() instanceof Player p) || !event.isCancellable()) return;
+        Chute c = active.get(p.getUniqueId());
+        if (c != null && event.getDismounted().equals(c.seat)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

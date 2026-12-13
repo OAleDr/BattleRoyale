@@ -80,6 +80,12 @@ import java.util.logging.Level;
 public final class BrGame {
 
     private static final String CAGE_TIMER = "br-cages";
+    /** Espera, com as jaulas fechadas, até o mapa em volta de cada um chegar ao jogo dele. */
+    private static final String CAGE_CHUNKS_TIMER = "br-cage-chunks";
+    /** Limite dessa espera (segundos): depois dela as jaulas abrem de qualquer jeito. */
+    static final int CHUNK_WAIT_MAX_SECONDS = 20;
+    /** Raio máximo (chunks) que precisa ter chegado ao jogador antes de abrir. */
+    static final int CHUNK_WAIT_RADIUS = 8;
     private static final String CLOCK_TIMER = "br-clock";
     private static final String DEATHMATCH_TIMER = "br-deathmatch";
 
@@ -518,7 +524,7 @@ public final class BrGame {
             countdown = mode.cageSeconds();
             match.getTimers().countdown(CAGE_TIMER, mode.cageSeconds())
                     .onTick(this::cageTick)
-                    .onComplete(this::openCages)
+                    .onComplete(this::openWhenLoaded)
                     .start();
         }
         refreshBoards();
@@ -551,6 +557,66 @@ public final class BrGame {
             p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1f);
         }
         refreshBoards();
+    }
+
+    /**
+     * Fim da contagem das jaulas: abre quando o mapa em volta de todos já chegou ao jogo de cada um (os chunks até a
+     * distância de visão, no máximo {@value #CHUNK_WAIT_RADIUS}). Quem ainda está carregando vê "carregando o mapa";
+     * depois de {@value #CHUNK_WAIT_MAX_SECONDS}s abre de qualquer jeito.
+     */
+    private void openWhenLoaded() {
+        if (phase != BrPhase.CAGES) return;
+        if (waitingForChunks().isEmpty()) {
+            openCages();
+            return;
+        }
+        match.getTimers().countdown(CAGE_CHUNKS_TIMER, CHUNK_WAIT_MAX_SECONDS)
+                .onTick(left -> {
+                    if (phase != BrPhase.CAGES) return;
+                    List<Player> loading = waitingForChunks();
+                    if (loading.isEmpty()) {
+                        match.getTimers().cancel(CAGE_CHUNKS_TIMER);
+                        openCages();
+                        return;
+                    }
+                    for (Player p : online()) {
+                        messages().title(p, loading.contains(p) ? "titles.loading" : "titles.loading-others", 0, 25, 0);
+                    }
+                })
+                .onComplete(() -> {
+                    if (phase != BrPhase.CAGES) return;
+                    services.plugin().getLogger().info("[Sala " + roomId + "] jaulas abertas sem esperar o mapa de: "
+                            + waitingForChunks().stream().map(Player::getName).toList());
+                    openCages();
+                })
+                .start();
+    }
+
+    /** Jogadores nas jaulas que ainda não receberam os chunks em volta (lista vazia: todos prontos). */
+    private List<Player> waitingForChunks() {
+        List<Player> out = new ArrayList<>();
+        for (Player p : alivePlayers()) if (!chunksArrived(p)) out.add(p);
+        return out;
+    }
+
+    /** Os chunks em volta do jogador, até a distância de visão dele (máx. {@value #CHUNK_WAIT_RADIUS}), já foram enviados. */
+    static boolean chunksArrived(Player p) {
+        try {
+            int view = p.getViewDistance();
+            int client = p.getClientViewDistance();
+            int radius = Math.min(CHUNK_WAIT_RADIUS, client > 0 ? Math.min(view, client) : view) - 1;
+            if (radius < 1) return true;
+            int cx = p.getLocation().getBlockX() >> 4, cz = p.getLocation().getBlockZ() >> 4;
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (dx * dx + dz * dz > radius * radius) continue;
+                    if (!p.isChunkSent(org.bukkit.Chunk.getChunkKey(cx + dx, cz + dz))) return false;
+                }
+            }
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            return true; // servidor sem essa informação (ex.: testes): não espera
+        }
     }
 
     /** As jaulas abrem todas juntas: começa o banho de sangue (PvP), a borda aparece e o relógio corre. */
@@ -860,14 +926,15 @@ public final class BrGame {
         Gliders.get().ifPresent(ps -> ps.remove(victim.id(), false)); // morreu ainda no ar
         BrParticipant killer = c.killer() == null || c.killer().getUniqueId().equals(victim.id()) ? null
                 : participants.get(c.killer().getUniqueId());
+        if (event.outcome() == DeathOutcome.RESPAWN) {
+            // no banho de sangue quem cai volta de glider: não morreu de verdade, então não vale abate
+            onRespawnDeath(victim, killer, c);
+            return;
+        }
         if (killer != null) {
             killer.addKill();
             Player kp = Bukkit.getPlayer(killer.id());
             if (kp != null) kp.playSound(kp.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
-        }
-        if (event.outcome() == DeathOutcome.RESPAWN) {
-            onRespawnDeath(victim, killer, c);
-            return;
         }
         victim.died(elapsed);
         String cause = switch (c.cause()) {
@@ -916,9 +983,9 @@ public final class BrGame {
 
     /**
      * Quem morre no banho de sangue (do abrir das jaulas até o PvP desligar) volta ao jogo caindo de glider,
-     * sem os itens: só a bússola de minérios e o livro de receitas dos lendários. Volta só {@code respawn.max}
-     * vez(es) (padrão 1): a morte seguinte elimina. E nunca volta a morte que decide a partida (sobraria um lado
-     * só): essa elimina na hora e a vitória do último vivo conta.
+     * sem os itens: só a bússola de minérios e o livro de receitas dos lendários. Nessa fase ninguém morre de
+     * verdade: não vale abate e ninguém vence por ela. {@code respawn.max} limita as voltas ({@code 0} = sem limite,
+     * o padrão). Quem saiu do servidor não volta.
      */
     public boolean canRespawn(UUID id) {
         BrConfig.Respawn r = config.respawn();
@@ -927,9 +994,7 @@ public final class BrGame {
         if (p == null) return false;
         Player pl = Bukkit.getPlayer(id);
         if (pl == null || !pl.isOnline()) return false;
-        if (r.max() > 0 && p.respawns() >= r.max()) return false;
-        // a dupla de quem morre conta como lado vivo se o parceiro ainda está em pé
-        return sidesAliveWithout(id) > 1;
+        return r.max() <= 0 || p.respawns() < r.max();
     }
 
     private void onRespawnDeath(BrParticipant victim, BrParticipant killer, DeathContext c) {
@@ -997,6 +1062,7 @@ public final class BrGame {
         match.getTimers().cancel(CLOCK_TIMER);
         match.getTimers().cancel(DEATHMATCH_TIMER);
         match.getTimers().cancel(CAGE_TIMER);
+        match.getTimers().cancel(CAGE_CHUNKS_TIMER);
         cages.removeAll();
         World w = world();
         border.freeze();
@@ -1247,10 +1313,10 @@ public final class BrGame {
         String eventName = next.map(n -> messages().raw("events." + n.event().key() + ".name")).orElse(messages().raw("events.none"));
         String eventTime = next.map(n -> Text.clock(n.secondsLeft())).orElse("--:--");
         String date = LocalDate.now().format(DateTimeFormatter.ofPattern(sc.dateFormat()));
-        String state = messages().raw("states." + phase.name().toLowerCase(Locale.ROOT));
+        String state = Text.formatted(messages().raw("states." + phase.name().toLowerCase(Locale.ROOT)));
         World w = world();
         String borderSize = !border.active() ? String.valueOf(map.borderRadius()) : String.valueOf((int) Math.round(border.radius()));
-        String pvp = messages().raw(phase.pvp() ? "states.pvp-on" : "states.pvp-off");
+        String pvp = Text.formatted(messages().raw(phase.pvp() ? "states.pvp-on" : "states.pvp-off"));
         boards.render(sc.lines().get(stage), player -> {
             Optional<BrParticipant> me = participant(player.getUniqueId());
             return new String[]{"mode", mode.displayName(),

@@ -112,6 +112,8 @@ victory:
 titles:
   countdown: {title: "<yellow><seconds>", subtitle: "<gray>Prepare-se!"}
   cages: {title: "<gold><seconds>", subtitle: "<gray>As jaulas vão abrir"}
+  loading: {title: "<yellow>Carregando o mapa", subtitle: "<gray>As jaulas abrem quando tudo chegar"}
+  loading-others: {title: "<yellow>Quase lá", subtitle: "<gray>Esperando o mapa carregar para todos"}
   start: {title: "<red><bold>LUTEM!", subtitle: "<gray>PvP ligado no banho de sangue"}
   pvp-off: {title: "<aqua>PvP desligado", subtitle: "<gray>Minere por <yellow><time>"}
   pvp-on: {title: "<red><bold>PvP LIBERADO", subtitle: "<gray>Agora vale tudo"}

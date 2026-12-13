@@ -29,7 +29,7 @@ public record WorldSettings(String prefix, int borderRadius, int pregenRadius, i
                             int deathmatchRadius, int deathmatchDistance, String generator, OrePopulator.Settings ores,
                             int generatorSeedAttempts) {
 
-    public static final WorldSettings DEFAULT = new WorldSettings("br_", 1000, 80, 6, 22, 15, 12, 2.0, 1.2, 18, 220, "",
+    public static final WorldSettings DEFAULT = new WorldSettings("br_", 1000, 128, 6, 22, 15, 12, 2.0, 1.2, 18, 220, "",
             OrePopulator.Settings.defaults(), 16);
 
     /** Raio sem ruínas em volta do centro (Cornucópia, jaulas e a rampa). */

@@ -36,8 +36,23 @@ public final class Text {
 
     public static TagResolver resolver(String... kv) {
         List<TagResolver> list = new ArrayList<>();
-        for (int i = 0; i + 1 < kv.length; i += 2) list.add(Placeholder.unparsed(kv[i], kv[i + 1] == null ? "" : kv[i + 1]));
+        for (int i = 0; i + 1 < kv.length; i += 2) {
+            String v = kv[i + 1] == null ? "" : kv[i + 1];
+            list.add(v.startsWith(FORMATTED) ? Placeholder.parsed(kv[i], legacy(v.substring(FORMATTED.length())))
+                    : Placeholder.unparsed(kv[i], v));
+        }
         return TagResolver.resolver(list);
+    }
+
+    /** Marca de valor com cores (vem das mensagens do plugin); nomes de jogadores nunca começam com ela. */
+    private static final String FORMATTED = "\u0001";
+
+    /**
+     * Valor de placeholder que mantém as cores ({@code <red>}...): só para textos das mensagens do plugin, nunca para
+     * algo que o jogador digita.
+     */
+    public static String formatted(String messageText) {
+        return FORMATTED + (messageText == null ? "" : messageText);
     }
 
     /** Aceita também códigos {@code &a} (como a API do Laboon). */
