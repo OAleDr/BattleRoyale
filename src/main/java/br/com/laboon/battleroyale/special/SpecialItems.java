@@ -40,6 +40,8 @@ public final class SpecialItems {
     public static final String PLAYER_COMPASS = "player_compass";
     /** Elmo do Battle Royale: todo jogador entra com ele; é só aparência (não protege). */
     public static final String HELMET = "battle_royale_helmet";
+    /** Pérola de superfície: entregue na fase de mineração; um clique leva de volta para cima (ver {@link SurfacePearl}). */
+    public static final String SURFACE_PEARL = "surface_pearl";
     private static final String LEGENDARY_PREFIX = "legendary:";
 
     private static Plugin plugin;
@@ -106,6 +108,18 @@ public final class SpecialItems {
             meta.displayName(Text.item(m.raw("recipe-book.name")));
             meta.lore(Text.items(m.list("recipe-book.lore")));
             meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, RECIPE_BOOK);
+        });
+        return item;
+    }
+
+    public static ItemStack surfacePearl(Messages m) {
+        ItemStack item = new ItemStack(Material.ENDER_PEARL);
+        item.editMeta(meta -> {
+            meta.displayName(Text.item(m.raw("surface-pearl.name")));
+            meta.lore(Text.items(m.list("surface-pearl.lore")));
+            meta.setEnchantmentGlintOverride(true);
+            meta.setMaxStackSize(1);
+            meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, SURFACE_PEARL);
         });
         return item;
     }

@@ -131,6 +131,34 @@ public final class LegendaryListener implements Listener {
 
     // ------------------------------------------------------------------ clique direito
 
+    /** Pérola de superfície: nunca é arremessada; o clique leva o jogador para cima se ele estiver fundo o bastante. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onSurfacePearl(PlayerInteractEvent event) {
+        Action a = event.getAction();
+        if (a != Action.RIGHT_CLICK_AIR && a != Action.RIGHT_CLICK_BLOCK) return;
+        ItemStack item = event.getItem();
+        if (!SpecialItems.is(item, SpecialItems.SURFACE_PEARL)) return;
+        event.setCancelled(true);
+        Player p = event.getPlayer();
+        Optional<BrGame> game = guard.game(p);
+        if (game.isEmpty() || !guard.playing(game.get(), p)) return;
+        Optional<String> blocked = SurfacePearl.blockedPhase(game.get().phase());
+        if (blocked.isPresent()) {
+            messages().actionBar(p, blocked.get());
+            return;
+        }
+        switch (SurfacePearl.use(p)) {
+            case OK -> {
+                item.subtract();
+                p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
+                p.getWorld().spawnParticle(Particle.PORTAL, p.getLocation().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.1);
+                messages().send(p, "surface-pearl.used");
+            }
+            case NOT_DEEP -> messages().actionBar(p, "surface-pearl.not-deep", "depth", String.valueOf(SurfacePearl.MIN_DEPTH));
+            case UNSAFE -> messages().actionBar(p, "surface-pearl.unsafe");
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;

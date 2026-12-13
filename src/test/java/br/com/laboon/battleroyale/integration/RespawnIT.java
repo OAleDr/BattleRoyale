@@ -56,7 +56,7 @@ class RespawnIT extends BattleRoyaleTestBase {
         assertFalse(victim.died());
         assertEquals(GameMode.SURVIVAL, p[1].getGameMode());
         assertEquals(20.0, p[1].getHealth(), 1e-6, "volta com a vida cheia");
-        assertEquals(0, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "quem volta de glider não vale abate");
+        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate do banho de sangue conta");
 
         List<ItemStack> kit = items(p[1]);
         assertEquals(3, kit.size(), "só a bússola, o livro e o elmo: " + kit);
@@ -90,11 +90,11 @@ class RespawnIT extends BattleRoyaleTestBase {
         assertEquals(PlayerState.PLAYING, victim.laboon().getState(), "volta de novo");
         assertEquals(2, victim.respawns());
         assertFalse(victim.died());
-        assertEquals(0, g.participant(p[0].getUniqueId()).orElseThrow().kills());
+        assertEquals(2, g.participant(p[0].getUniqueId()).orElseThrow().kills());
     }
 
     @Test
-    void inBloodbathNobodyWinsAndNoKillCounts() {
+    void inBloodbathNobodyWinsButKillsCount() {
         BrGame g = openRoom("solo");
         PlayerMock[] p = join(g, 2, "Final");
         startAndOpen(g);
@@ -111,7 +111,7 @@ class RespawnIT extends BattleRoyaleTestBase {
             BrParticipant bp = g.participant(pl.getUniqueId()).orElseThrow();
             assertEquals(PlayerState.PLAYING, bp.laboon().getState());
             assertEquals(3, bp.respawns());
-            assertEquals(0, bp.kills(), "sem abate");
+            assertEquals(3, bp.kills(), "os abates contam");
             assertFalse(bp.died());
         }
     }
@@ -121,14 +121,28 @@ class RespawnIT extends BattleRoyaleTestBase {
         BrGame g = openRoom("solo");
         PlayerMock[] p = join(g, 2, "Depois");
         startAndOpen(g);
-        p[1].simulateDamage(100, p[0]);                       // banho de sangue: volta, sem abate
+        p[1].simulateDamage(100, p[0]);                       // banho de sangue: volta, o abate conta
         untilElapsed(g, PVP_OFF);
         assertEquals(BrPhase.MINING, g.phase());
         g.match().handleDeath(p[1].getUniqueId(), br.com.laboon.game.death.DeathCause.FALL, null);
         assertEquals(BrPhase.ENDING, g.phase());
         assertTrue(g.match().getResult().orElseThrow().isWinner(p[0].getUniqueId()), "vitória de quem sobrou");
         assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("wins"), "a vitória conta");
-        assertEquals(0, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate do banho de sangue não conta");
+        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate do banho de sangue conta");
+        assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("kills"), "e vai para as estatísticas");
+    }
+
+    @Test
+    void miningPhaseGivesSurfacePearl() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 2, "Perola");
+        startAndOpen(g);
+        assertFalse(items(p[0]).stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.SURFACE_PEARL)), "não no banho de sangue");
+        untilElapsed(g, PVP_OFF);
+        assertEquals(BrPhase.MINING, g.phase());
+        for (PlayerMock pl : p) {
+            assertTrue(items(pl).stream().anyMatch(i -> SpecialItems.is(i, SpecialItems.SURFACE_PEARL)), "pérola na mineração");
+        }
     }
 
     @Test

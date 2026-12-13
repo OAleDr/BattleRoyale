@@ -240,12 +240,12 @@ public class BattleRoyalePlugin extends JavaPlugin {
     }
 
     /** Versão atual do config.yml embutido ({@code config-version}). */
-    static final int CONFIG_VERSION = 5;
+    static final int CONFIG_VERSION = 6;
 
     /**
      * config.yml de uma versão antiga (sem {@code config-version} ou menor que {@link #CONFIG_VERSION}): vai para
      * config.yml.old e o novo é escrito (v2: mapa de 1000 blocos a partir do 0,0; v3: renascer só uma vez; v4: terreno do Terra;
-     * v5: ninguém morre de verdade no banho de sangue e minimapa maior).
+     * v5: ninguém morre de verdade no banho de sangue e minimapa maior; v6: jaulas de 15 s e minimapa desligado).
      */
     private void upgradeConfig() {
         File file = new File(getDataFolder(), "config.yml");

@@ -46,7 +46,7 @@ public final class ModeLoader {
                 timeline.validate().forEach(i -> issues.add("modes." + key + ".events: " + i));
                 out.add(new BrMode(id, s.getString("display-name", key), min, max, teamSize,
                         Math.max(1, s.getInt("countdown", 30)), Math.max(1, s.getInt("full-countdown", 10)),
-                        Math.max(0, s.getInt("cage-time", 10)), Math.max(1, s.getInt("ending-time", 10)), timeline,
+                        Math.max(0, s.getInt("cage-time", 15)), Math.max(1, s.getInt("ending-time", 10)), timeline,
                         s.getString("loot-table", "normal").toLowerCase(Locale.ROOT),
                         s.getString("stats-mode", teamSize > 1 ? "doubles" : "solo").toLowerCase(Locale.ROOT),
                         s.getStringList("maps"), Math.max(0, s.getInt("warm-rooms", 0)), Math.max(0, s.getInt("max-rooms", 0)),

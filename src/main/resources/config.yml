@@ -1,5 +1,5 @@
 # Laboon Battle Royale
-config-version: 5             # não mude: versões antigas do arquivo são trocadas pela nova (o antigo vira config.yml.old)
+config-version: 6             # não mude: versões antigas do arquivo são trocadas pela nova (o antigo vira config.yml.old)
 # Cada sala gera um mundo novo de 2000x2000 blocos com o centro em 0,0 (biomas, cavernas com minérios, ruínas,
 # Cornucópia no centro e a arena do deathmatch) e apaga o mundo quando a partida termina.
 #
@@ -22,7 +22,7 @@ modes:
     teams: {size: 1}
     countdown: 60               # contagem quando atinge o mínimo
     full-countdown: 15          # contagem quando a sala enche
-    cage-time: 10               # segundos dentro das jaulas antes de abrir
+    cage-time: 15               # segundos dentro das jaulas antes de abrir
     ending-time: 12
     loot-table: normal
     stats-mode: solo
@@ -44,7 +44,7 @@ modes:
     teams: {size: 2}
     countdown: 60
     full-countdown: 15
-    cage-time: 10
+    cage-time: 15
     ending-time: 12
     loot-table: normal
     stats-mode: doubles
@@ -174,8 +174,9 @@ scoreboard:
 
 # Minimapa redondo no canto superior direito (acima do placar), desenhado pelo resource pack do Laboon.
 # Mostra o terreno, a zona da borda (azul parada, vermelha fechando), a próxima zona e a dupla.
+# Desligado: mostrar o mapa dá vantagem (cavernas, ruínas). Ponha true para voltar a mostrar.
 minimap:
-  enabled: true
+  enabled: false
   blocks-per-pixel: 2   # 1, 2, 4 ou 8 (zoom: maior = mostra mais área)
   radius: 40            # pixels do mapa até a beira do círculo (16 a 48)
   size-percent: 23      # diâmetro em % da altura da tela (10 a 25)

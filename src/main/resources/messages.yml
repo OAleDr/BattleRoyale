@@ -112,8 +112,6 @@ victory:
 titles:
   countdown: {title: "<yellow><seconds>", subtitle: "<gray>Prepare-se!"}
   cages: {title: "<gold><seconds>", subtitle: "<gray>As jaulas vão abrir"}
-  loading: {title: "<yellow>Carregando o mapa", subtitle: "<gray>As jaulas abrem quando tudo chegar"}
-  loading-others: {title: "<yellow>Quase lá", subtitle: "<gray>Esperando o mapa carregar para todos"}
   start: {title: "<red><bold>LUTEM!", subtitle: "<gray>PvP ligado no banho de sangue"}
   pvp-off: {title: "<aqua>PvP desligado", subtitle: "<gray>Minere por <yellow><time>"}
   pvp-on: {title: "<red><bold>PvP LIBERADO", subtitle: "<gray>Agora vale tudo"}
@@ -211,6 +209,21 @@ helmet:
     - "<gray>Todo competidor entra com ele."
     - "<dark_gray>Só aparência: não protege."
     - "<dark_gray>Um elmo de verdade pode tomar o lugar dele."
+
+surface-pearl:
+  name: "<light_purple>Pérola de Superfície"
+  lore:
+    - "<gray>Está minerando lá embaixo?"
+    - "<gray>Use para voltar ao topo do chão,"
+    - "<gray>bem em cima de onde você está."
+    - ""
+    - "<dark_gray>Só funciona a 10+ blocos de profundidade."
+    - "<yellow>Clique direito para subir · uso único"
+  given: "<light_purple>Você recebeu a <b>Pérola de Superfície</b><light_purple>: use para voltar à superfície quando estiver a 10 blocos ou mais de profundidade."
+  used: "<light_purple>Você voltou para a superfície."
+  not-deep: "<red>Você precisa estar a <depth> blocos ou mais abaixo da superfície."
+  unsafe: "<red>A superfície aqui não é segura (lava). Ande um pouco e tente de novo."
+  phase: "<red>A pérola não funciona agora."
 
 compass:
   name: "<red>Bússola Rastreadora"

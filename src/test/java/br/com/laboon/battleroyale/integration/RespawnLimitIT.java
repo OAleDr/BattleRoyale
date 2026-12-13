@@ -27,11 +27,11 @@ class RespawnLimitIT extends BattleRoyaleTestBase {
         p[2].simulateDamage(100, p[0]);
         BrParticipant victim = g.participant(p[2].getUniqueId()).orElseThrow();
         assertEquals(PlayerState.PLAYING, victim.laboon().getState(), "a primeira volta de glider");
-        assertEquals(0, g.participant(p[0].getUniqueId()).orElseThrow().kills());
+        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate conta mesmo voltando de glider");
 
         p[2].simulateDamage(100, p[0]);
         assertEquals(PlayerState.SPECTATING, victim.laboon().getState(), "a segunda elimina");
         assertTrue(victim.died());
-        assertEquals(1, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "o abate que eliminou vale");
+        assertEquals(2, g.participant(p[0].getUniqueId()).orElseThrow().kills(), "os dois abates valem");
     }
 }
