@@ -2,6 +2,8 @@ package br.com.laboon.battleroyale.game;
 
 import br.com.laboon.game.GameSettings;
 import br.com.laboon.game.GameType;
+import br.com.laboon.game.match.Match;
+import br.com.laboon.game.match.MatchResult;
 import br.com.laboon.game.mode.EliminationMode;
 import br.com.laboon.game.rules.GameRule;
 import br.com.laboon.game.rules.RuleSet;
@@ -15,6 +17,8 @@ import br.com.laboon.battleroyale.mode.BrMode;
  */
 public final class BrGameMode extends EliminationMode {
 
+    private java.util.function.Predicate<Match> decides = m -> true;
+
     public BrGameMode(GameSettings settings, boolean rejoin) {
         super(GameType.BATTLE_ROYALE, settings);
         rules(() -> {
@@ -24,6 +28,18 @@ public final class BrGameMode extends EliminationMode {
             r.set(GameRule.ALLOW_REJOIN, rejoin);
             return r;
         });
+    }
+
+    /** Só declara vencedor quando o {@link BrGame} permite (nunca nas jaulas nem no banho de sangue). */
+    public BrGameMode decideWhen(java.util.function.Predicate<Match> predicate) {
+        this.decides = java.util.Objects.requireNonNull(predicate);
+        return this;
+    }
+
+    @Override
+    public java.util.Optional<MatchResult> checkWinner(Match match) {
+        if (!decides.test(match)) return java.util.Optional.empty();
+        return super.checkWinner(match);
     }
 
     /**

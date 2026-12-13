@@ -105,6 +105,8 @@ public final class BrGame {
     private BrPhase phase = BrPhase.WAITING;
     private ChestService chests;
     private int elapsed;
+    /** Lados (jogadores no solo, duplas) que entraram nas jaulas: com menos de 2 ninguém vence e nada conta nas estatísticas. */
+    private int startingSides;
     private int countdown;
     private int refills;
     /** Segundo do deathmatch antecipado (aviso já dado), ou -1. */
@@ -236,6 +238,39 @@ public final class BrGame {
         if (!match.isTeamGame()) return false;
         Optional<GameTeam> ta = match.findTeam(a), tb = match.findTeam(b);
         return ta.isPresent() && tb.isPresent() && ta.get().getColor() == tb.get().getColor();
+    }
+
+    /**
+     * O Laboon-Game pode declarar o vencedor agora? Não nas jaulas, nem no banho de sangue quando quem cai volta de
+     * glider (lá ninguém morre de verdade), nem numa partida que começou sem adversário (teste sozinho).
+     */
+    public boolean canDecideWinner() {
+        if (startingSides < 2) return false;
+        if (phase == BrPhase.BLOODBATH) return !config.respawn().enabled();
+        return phase == BrPhase.MINING || phase == BrPhase.BATTLE || phase == BrPhase.BORDER
+                || phase == BrPhase.DEATHMATCH_CAGES || phase == BrPhase.DEATHMATCH;
+    }
+
+    /** A partida vale para as estatísticas (começou com pelo menos 2 lados). */
+    public boolean countsForStats() {
+        return startingSides >= 2;
+    }
+
+    /** Fim do banho de sangue: se só sobrou um lado (os outros saíram), ele vence agora. */
+    private void endIfDecided() {
+        if (!canDecideWinner() || match.getState() != GameState.RUNNING || sidesAlive() > 1) return;
+        List<BrParticipant> alive = participants.values().stream().filter(p -> p.laboon().getState() == PlayerState.PLAYING
+                || p.laboon().getState() == PlayerState.DISCONNECTED).toList();
+        MatchResult result;
+        if (alive.isEmpty()) {
+            result = MatchResult.draw(match.getEliminatedPlayers());
+        } else if (match.isTeamGame()) {
+            result = match.findTeam(alive.get(0).id()).map(t -> MatchResult.forTeam(t, match.getEliminatedPlayers()))
+                    .orElse(MatchResult.draw(match.getEliminatedPlayers()));
+        } else {
+            result = MatchResult.forPlayers(match.findPlayer(alive.get(0).id()).stream().toList(), match.getEliminatedPlayers());
+        }
+        match.end(result);
     }
 
     /** Lados ainda na disputa: jogadores vivos no solo, duplas com alguém vivo nas duplas. */
@@ -491,6 +526,7 @@ public final class BrGame {
 
     private void startCages() {
         phase = BrPhase.CAGES;
+        startingSides = sidesAlive();
         World world = world();
         long seed = config.loot().seed() != 0 ? config.loot().seed() ^ roomId.hashCode() : ThreadLocalRandom.current().nextLong();
         chests = new ChestService(world, map, mode.id(), mode.lootTable(), services.loot().get(), services.items().get(),
@@ -689,6 +725,7 @@ public final class BrGame {
             }
             messages().send(p, "surface-pearl.given");
         }
+        endIfDecided();
     }
 
     private void pvpOn() {
@@ -1072,6 +1109,7 @@ public final class BrGame {
 
     private void record(BrParticipant p, boolean won, boolean draw) {
         p.recorded(true);
+        if (!countsForStats()) return; // partida sem adversário (teste sozinho): não conta
         long survived = p.died() ? Math.max(0, p.survivedUntil()) : elapsed;
         try {
             services.stats().record(new MatchOutcome(p.id(), p.name(), roomId, mode.id(), mode.category(), won, draw,

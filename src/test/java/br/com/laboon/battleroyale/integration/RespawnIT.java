@@ -132,6 +132,44 @@ class RespawnIT extends BattleRoyaleTestBase {
         assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("kills"), "e vai para as estatísticas");
     }
 
+    /** O caso do /br test sozinho: cair no banho de sangue não dá vitória, e a partida sem adversário não conta. */
+    @Test
+    void aloneTheFallInBloodbathIsNoVictory() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 1, "Sozinho");
+        assertTrue(g.forceStart());
+        for (int i = 0; i < 20 * (COUNTDOWN + CAGES + 3) && g.phase() != BrPhase.BLOODBATH; i++) server.getScheduler().performTicks(1);
+        assertEquals(BrPhase.BLOODBATH, g.phase());
+
+        g.match().handleDeath(p[0].getUniqueId(), br.com.laboon.game.death.DeathCause.FALL, null);
+        assertEquals(BrPhase.BLOODBATH, g.phase(), "não acaba");
+        assertTrue(g.match().getResult().isEmpty(), "ninguém vence");
+        assertEquals(PlayerState.PLAYING, g.participant(p[0].getUniqueId()).orElseThrow().laboon().getState());
+
+        untilElapsed(g, PVP_OFF);
+        assertEquals(BrPhase.MINING, g.phase(), "sozinho a partida continua depois do banho de sangue");
+        assertTrue(g.match().getResult().isEmpty());
+        assertEquals(0L, plugin.services().stats().get(p[0].getUniqueId(), "solo").getOrDefault("wins", 0L), "sem vitória");
+    }
+
+    /** O adversário sai no banho de sangue: quem ficou só vence quando o banho de sangue acaba. */
+    @Test
+    void opponentLeavingInBloodbathDecidesOnlyAfterIt() {
+        BrGame g = openRoom("solo");
+        PlayerMock[] p = join(g, 2, "Sai");
+        startAndOpen(g);
+        p[1].simulateDamage(100, p[0]);
+        g.leave(p[1].getUniqueId(), true);
+        assertEquals(BrPhase.BLOODBATH, g.phase(), "ninguém vence no banho de sangue");
+        assertTrue(g.match().getResult().isEmpty());
+
+        untilElapsed(g, PVP_OFF);
+        assertEquals(BrPhase.ENDING, g.phase(), "acabou o banho de sangue: sobrou um");
+        assertTrue(g.match().getResult().orElseThrow().isWinner(p[0].getUniqueId()));
+        assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("wins"));
+        assertEquals(1, plugin.services().stats().get(p[0].getUniqueId(), "solo").get("kills"), "o abate conta");
+    }
+
     @Test
     void miningPhaseGivesSurfacePearl() {
         BrGame g = openRoom("solo");
