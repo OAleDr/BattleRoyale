@@ -158,6 +158,8 @@ public class BattleRoyalePlugin extends JavaPlugin {
         if (!GearCosmetics.install(this)) getLogger().info("[Cosméticos] menu de jaulas e gliders indisponível (Laboon sem as telas ou sem as texturas).");
         try {
             br.com.laboon.battleroyale.hud.BrMinimap.install(this);
+            // o glider move o jogador montado: as molduras do minimapa voltam para ele a cada passo
+            Gliders.afterMove(p -> br.com.laboon.battleroyale.hud.BrMinimap.get().ifPresent(m -> m.remount(p)));
         } catch (LinkageError e) {
             getLogger().info("Minimapa desligado: versão do Laboon sem minimapa.");
         }

@@ -198,9 +198,24 @@ public final class Gliders implements Listener {
             if (!p.getPassengers().contains(c.model)) p.addPassenger(c.model);
             if (c.ticks % 2 == 0) sway(c.model, c.ticks, p.getLocation().getYaw());
         }
+        try {
+            afterMove.accept(p);
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().log(Level.FINE, "afterMove do glider falhou", e);
+        }
         if (c.ticks % 10 == 0) {
             p.getWorld().spawnParticle(Particle.CLOUD, c.feet.clone().add(0, 3.2, 0), 2, 0.8, 0.1, 0.8, 0.0);
         }
+    }
+
+    /**
+     * Chamado depois de mover o assento com o jogador montado. O servidor reenvia os passageiros do jogador e
+     * apagaria o que só existe no cliente dele (as molduras do minimapa): quem tem algo assim remonta aqui.
+     */
+    private static volatile java.util.function.Consumer<Player> afterMove = p -> {};
+
+    public static void afterMove(java.util.function.Consumer<Player> hook) {
+        afterMove = hook == null ? p -> {} : hook;
     }
 
     @SuppressWarnings("removal") // sem a flag, versões do Paper anteriores à 1.21.11 recusam teleportar com passageiro

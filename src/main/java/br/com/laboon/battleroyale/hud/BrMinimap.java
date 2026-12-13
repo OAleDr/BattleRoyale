@@ -67,6 +67,15 @@ public final class BrMinimap {
         service.show(player, options, new Source(game));
     }
 
+    /** Depois de mover o veículo em que o jogador está montado (glider): as molduras voltam para o jogador. */
+    public void remount(Player player) {
+        try {
+            service.remount(player);
+        } catch (LinkageError e) {
+            // Laboon antigo, sem remount: o minimapa volta quando o glider pousa
+        }
+    }
+
     public void hide(Player player) {
         if (player != null) service.hide(player);
     }
